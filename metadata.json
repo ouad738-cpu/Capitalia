@@ -1,0 +1,7 @@
+{
+  "name": "Capitalia Assessoria Financera",
+  "description": "Capitalia: Assessoria financera independent, fòrum d'actualitat verificada, comparador de la gran banca espanyola i consell d'avaladors patrimonials.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
