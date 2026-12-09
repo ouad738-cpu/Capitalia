@@ -17,10 +17,17 @@ import { ConsultationModal } from './components/ConsultationModal.tsx';
 import { ClassicalWealthMusicPlayer } from './components/ClassicalWealthMusicPlayer.tsx';
 import TrackingPage from './app/tracking/page.tsx';
 
+import { useLanguage } from './i18n/LanguageContext.tsx';
+import { CORE_TRANSLATIONS } from './i18n/translationsCore.ts';
+
 export default function App() {
+  const { language, locale } = useLanguage();
+  const tApp = CORE_TRANSLATIONS[language].appBar;
+  const tActions = CORE_TRANSLATIONS[language].actions.items;
+
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('capitalia_theme');
+      const saved = localStorage.getItem('moneytrees_theme');
       if (saved) return saved === 'dark';
       return window.matchMedia('(prefers-color-scheme: dark)').matches;
     }
@@ -46,10 +53,10 @@ export default function App() {
     const root = document.documentElement;
     if (darkMode) {
       root.classList.add('dark');
-      localStorage.setItem('capitalia_theme', 'dark');
+      localStorage.setItem('moneytrees_theme', 'dark');
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('capitalia_theme', 'light');
+      localStorage.setItem('moneytrees_theme', 'light');
     }
   }, [darkMode]);
 
@@ -117,7 +124,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F8F7FA] text-[#231F33] antialiased selection:bg-[#A682FF] selection:text-[#181526] transition-colors dark:bg-[#181526] dark:text-[#EAE6F3]">
+    <div className="min-h-screen overflow-x-clip bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#2E1065] selection:text-white transition-colors dark:bg-[#0F0626] dark:text-[#F8FAFC]">
       <Header
         onOpenBooking={() => handleOpenBooking()}
         darkMode={darkMode}
@@ -142,8 +149,8 @@ export default function App() {
             <SpanishBanksComparator
               onOpenBookingWithBank={(bankName, capital) =>
                 handleOpenBooking(
-                  `Auditoria de Cartera Bancària a ${bankName}`,
-                  `Client interessat en auditar comissions del banc ${bankName} amb un capital aproximat de ${capital.toLocaleString('ca-ES')} €.`
+                  `${tApp.bankBookingServicePrefix} ${bankName}`,
+                  tApp.bankBookingDetails(bankName, capital.toLocaleString(locale))
                 )
               }
             />
@@ -155,16 +162,14 @@ export default function App() {
 
           {(activeAction === 'avaladors' || activeAction === 'quisom' || activeAction === 'all') && (
             <GuarantorsSection
-              onOpenBooking={() =>
-                handleOpenBooking('Consulta de Garanties i Grup d’Avaladors')
-              }
+              onOpenBooking={() => handleOpenBooking(tApp.guarantorsService)}
             />
           )}
 
           {(activeAction === 'simulador' || activeAction === 'all') && (
             <FinancialCalculator
               onOpenBookingWithDetails={(details) =>
-                handleOpenBooking('Revisió de Simulació Patrimonial', details)
+                handleOpenBooking(tApp.calcService, details)
               }
             />
           )}
@@ -190,19 +195,19 @@ export default function App() {
 
           {/* Quick Bottom Action Switcher Bar */}
           {activeAction !== 'all' && activeAction !== 'tracking' && (
-            <section className="border-t border-[#A682FF]/20 bg-white py-10 transition-colors dark:border-[#A682FF]/20 dark:bg-[#1D192B]">
+            <section className="border-t border-[#E2E8F0] bg-white py-10 transition-colors dark:border-[#2E1065] dark:bg-[#1E0A45]">
               <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="rounded-md border border-[#A682FF]/35 bg-[#1F1C2E] p-5 sm:p-6 text-white">
+                <div className="rounded-md border border-[#7C3AED]/35 bg-[#2E1065] p-5 sm:p-6 text-white">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                     <div>
-                      <div className="text-xs font-bold uppercase tracking-wider text-[#A682FF]">
-                        Altres àrees de Capitalia
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#60A5FA]">
+                        {tApp.eyebrow}
                       </div>
                       <h4 className="mt-1 text-lg sm:text-xl font-bold text-white">
-                        Selecciona directament què més desitges gestionar
+                        {tApp.title}
                       </h4>
-                      <p className="mt-1 text-xs text-[#E4DDF0]/85">
-                        Pots canviar d'eina en qualsevol moment o tornar a la vista completa.
+                      <p className="mt-1 text-xs text-[#E2E8F0]">
+                        {tApp.subtitle}
                       </p>
                     </div>
 
@@ -212,32 +217,35 @@ export default function App() {
                         onClick={() => {
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="rounded border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                        className="rounded border border-white/25 bg-[#1E0A45] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2563EB] hover:border-[#2563EB] transition-colors cursor-pointer"
                       >
-                        Tornar a Dalt ↑
+                        {tApp.backToTop}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectAction('all')}
-                        className="rounded bg-[#A682FF] px-4 py-2 text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                        className="rounded bg-[#7C3AED] px-4 py-2 text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                       >
-                        Veure Tota la Plataforma
+                        {tApp.viewAll}
                       </button>
                     </div>
                   </div>
 
                   <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap gap-2">
-                    {CLIENT_ACTIONS.filter((a) => a.id !== activeAction && a.id !== 'all').map((action) => (
-                      <button
-                        key={action.id}
-                        type="button"
-                        onClick={() => handleSelectAction(action.id)}
-                        className="rounded border border-white/20 bg-[#171423] px-3 py-1.5 text-xs text-[#EAE6F3] hover:border-[#A682FF] hover:text-[#A682FF] transition-colors cursor-pointer"
-                      >
-                        {action.title}
-                      </button>
-                    ))}
+                    {CLIENT_ACTIONS.filter((a) => a.id !== activeAction).map((action) => {
+                      const translated = tActions[action.id as keyof typeof tActions];
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() => handleSelectAction(action.id)}
+                          className="rounded border border-white/20 bg-[#1E0A45] px-3 py-1.5 text-xs text-[#F8FAFC] hover:border-[#2563EB] hover:text-[#60A5FA] transition-colors cursor-pointer"
+                        >
+                          {translated ? translated.title : action.title}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

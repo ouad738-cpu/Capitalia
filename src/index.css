@@ -1,87 +1,116 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --mt-primary: #2E1065;
+  --mt-primary-dark: #1E0A45;
+  --mt-accent: #7C3AED;
+  --mt-accent-hover: #6D28D9;
+  --mt-electric: #2563EB;
+  --mt-bg: #F8FAFC;
+  --mt-surface: #FFFFFF;
+  --mt-text: #0F172A;
+  --mt-text-muted: #475569;
+  --mt-border: #E2E8F0;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--mt-bg);
+    color: var(--mt-text);
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom range inputs with brand palette (#A682FF / #E08D79) */
+/* Custom range inputs with MoneyTrees Deep Indigo (#2E1065) & Electric Blue (#2563EB) */
 input[type="range"] {
-  accent-color: #5E38C8;
+  accent-color: #2563EB;
 }
 
 .dark input[type="range"] {
-  accent-color: #A682FF;
+  accent-color: #60A5FA;
 }
 
-/* Understated editorial scrollbars */
+/* Deep Indigo, Electric Blue & Violet scrollbars */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1EEF6;
-  border-left: 1px solid rgba(166, 130, 255, 0.16);
+  background: #F8FAFC;
+  border-left: 1px solid #E2E8F0;
 }
 
 html.dark::-webkit-scrollbar-track,
 html.dark ::-webkit-scrollbar-track,
 .dark ::-webkit-scrollbar-track {
-  background: #1C182B;
-  border-left: 1px solid rgba(166, 130, 255, 0.18);
+  background: #0F0626;
+  border-left: 1px solid rgba(124, 58, 237, 0.25);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #5E38C8;
+  background: #2E1065;
   border-radius: 6px;
-  border: 2px solid #F1EEF6;
+  border: 2px solid #F8FAFC;
 }
 
 html.dark::-webkit-scrollbar-thumb,
 html.dark ::-webkit-scrollbar-thumb,
 .dark ::-webkit-scrollbar-thumb {
-  background: #A682FF;
-  border: 2px solid #1C182B;
+  background: #7C3AED;
+  border: 2px solid #0F0626;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A682FF;
+  background: #2563EB;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #E08D79;
+  background: #2563EB;
 }
 
 ::-webkit-scrollbar-corner {
-  background: #F1EEF6;
+  background: #F8FAFC;
 }
 
 html.dark::-webkit-scrollbar-corner,
 html.dark ::-webkit-scrollbar-corner,
 .dark ::-webkit-scrollbar-corner {
-  background: #1C182B;
+  background: #0F0626;
 }
 
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: #5E38C8 #F1EEF6;
+    scrollbar-color: #2E1065 #F8FAFC;
   }
 
   .dark * {
-    scrollbar-color: #A682FF #1C182B;
+    scrollbar-color: #7C3AED #0F0626;
   }
-}
-
-/* Clean solid editorial emphasis (no AI gradient shimmer) */
-.text-brand-accent {
-  color: #C46854;
-}
-
-.dark .text-brand-accent {
-  color: #E08D79;
 }

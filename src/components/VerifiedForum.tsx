@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { MessageSquare, ThumbsUp, Send, X } from 'lucide-react';
 import { FORMSPREE_ENDPOINT } from '../config/appInfo.ts';
+import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { FORUM_CONTACT_TRANSLATIONS, ForumCategoryKey } from '../i18n/translationsForumContact.ts';
 
 interface ForumComment {
   id: string;
@@ -9,6 +11,7 @@ interface ForumComment {
   verified: boolean;
   time: string;
   text: string;
+  isUserComment?: boolean;
 }
 
 interface ForumPost {
@@ -18,7 +21,7 @@ interface ForumPost {
   credentials: string;
   verified: boolean;
   time: string;
-  category: 'Macroeconomia' | 'Monetari & BCE' | 'Fiscalitat & Regulació' | 'Immobiliari' | 'Mercats & ETFs';
+  category: ForumCategoryKey;
   title: string;
   summary: string;
   source: string;
@@ -27,6 +30,14 @@ interface ForumPost {
   userVoted: boolean;
   comments: ForumComment[];
 }
+
+const CATEGORY_KEYS: ForumCategoryKey[] = [
+  'Macroeconomia',
+  'Monetari & BCE',
+  'Fiscalitat & Regulació',
+  'Immobiliari',
+  'Mercats & ETFs',
+];
 
 const INITIAL_POSTS: ForumPost[] = [
   {
@@ -102,13 +113,13 @@ const INITIAL_POSTS: ForumPost[] = [
     id: 'post-4',
     author: 'Xavier Soler i Font, CFA',
     role: 'Ex-Director de Riscos a Lombard Odier & Vocal del Comitè de Supervisió',
-    credentials: 'CFA Charterholder · Supervisor de Risc de Cartera a Capitalia',
+    credentials: 'CFA Charterholder · Supervisor de Risc de Cartera a MoneyTrees',
     verified: true,
     time: 'Fa 8 hores',
     category: 'Mercats & ETFs',
     title: 'Motius pels quals la concentració de les "7 Magnífiques" exigeix carteres indexades equiponderades',
     summary:
-      'Tot i que l’S&P 500 continua marcant màxims històrics, el pes del sector tecnològic supera el 31% de l’índex. Des de Capitalia recomanem afegir fons indexats Equal Weight i mercats emergents per no dependre exclusivament del cicle de semiconductors dels Estats Units.',
+      'Tot i que l’S&P 500 continua marcant màxims històrics, el pes del sector tecnològic supera el 31% de l’índex. Des de MoneyTrees recomanem afegir fons indexats Equal Weight i mercats emergents per no dependre exclusivament del cicle de semiconductors dels Estats Units.',
     source: 'S&P Dow Jones Indices / MSCI Global Research',
     tags: ['#SP500', '#Indexats', '#Vanguard', '#Diversificació'],
     upvotes: 61,
@@ -118,8 +129,11 @@ const INITIAL_POSTS: ForumPost[] = [
 ];
 
 export const VerifiedForum: React.FC = () => {
+  const { language } = useLanguage();
+  const t = FORUM_CONTACT_TRANSLATIONS[language].forum;
+
   const [posts, setPosts] = useState<ForumPost[]>(INITIAL_POSTS);
-  const [selectedCategory, setSelectedCategory] = useState<string>('Totes');
+  const [selectedCategory, setSelectedCategory] = useState<'Totes' | ForumCategoryKey>('Totes');
   const [openPostCommentsId, setOpenPostCommentsId] = useState<string | null>(null);
   const [newCommentText, setNewCommentText] = useState<{ [postId: string]: string }>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -128,14 +142,14 @@ export const VerifiedForum: React.FC = () => {
     author: '',
     role: '',
     credentials: '',
-    category: 'Macroeconomia' as ForumPost['category'],
+    category: 'Macroeconomia' as ForumCategoryKey,
     title: '',
     summary: '',
     source: '',
     tags: '',
   });
 
-  const categories = ['Totes', 'Macroeconomia', 'Monetari & BCE', 'Fiscalitat & Regulació', 'Immobiliari', 'Mercats & ETFs'];
+  const categories: Array<'Totes' | ForumCategoryKey> = ['Totes', ...CATEGORY_KEYS];
 
   const filteredPosts = posts.filter((p) => {
     if (selectedCategory === 'Totes') return true;
@@ -164,11 +178,12 @@ export const VerifiedForum: React.FC = () => {
 
     const newComment: ForumComment = {
       id: `c-${Date.now()}`,
-      author: 'Tu (Membre de Capitalia)',
-      role: 'Inversor Registrat',
+      author: t.youAuthor,
+      role: t.registeredInvestorRole,
       verified: true,
-      time: 'Ara mateix',
+      time: t.justNow,
       text,
+      isUserComment: true,
     };
 
     setPosts((prev) =>
@@ -192,21 +207,21 @@ export const VerifiedForum: React.FC = () => {
 
     const tagsArray = newPostForm.tags
       .split(',')
-      .map((t) => (t.trim().startsWith('#') ? t.trim() : `#${t.trim()}`))
-      .filter((t) => t.length > 1);
+      .map((tag) => (tag.trim().startsWith('#') ? tag.trim() : `#${tag.trim()}`))
+      .filter((tag) => tag.length > 1);
 
     const createdPost: ForumPost = {
       id: `post-${Date.now()}`,
       author: newPostForm.author,
-      role: newPostForm.role || 'Assessor Financer Col·legiat',
-      credentials: newPostForm.credentials || 'Acreditació Professional Verificada',
+      role: newPostForm.role || t.defaultRole,
+      credentials: newPostForm.credentials || t.defaultCredentials,
       verified: true,
-      time: 'Fa un instant',
+      time: t.aMomentAgo,
       category: newPostForm.category,
       title: newPostForm.title,
       summary: newPostForm.summary,
-      source: newPostForm.source || 'Auditoria Pròpia / Fonts Institucionals',
-      tags: tagsArray.length > 0 ? tagsArray : ['#Finances', '#Capitalia'],
+      source: newPostForm.source || t.defaultSource,
+      tags: tagsArray.length > 0 ? tagsArray : ['#Finances', '#MoneyTrees'],
       upvotes: 1,
       userVoted: true,
       comments: [],
@@ -232,7 +247,7 @@ export const VerifiedForum: React.FC = () => {
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        _subject: `[Capitalia Fòrum] ${createdPost.title}`,
+        _subject: `[MoneyTrees Fòrum] ${createdPost.title}`,
         formulari: 'Publicació al Fòrum Verificat',
         autor: createdPost.author,
         carrec: createdPost.role,
@@ -247,34 +262,36 @@ export const VerifiedForum: React.FC = () => {
   };
 
   return (
-    <section id="forum" className="border-b border-[#A682FF]/20 bg-white py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#A682FF]/20 dark:bg-[#181526]">
+    <section
+      id="forum"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#2E1065] dark:bg-[#0F0626]"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <div className="max-w-3xl">
-            <div className="border-l-2 border-[#A682FF] pl-3 text-xs font-semibold tracking-wider text-[#5E38C8] uppercase dark:text-[#A682FF]">
-              Blog Editorial · Comunitat d’Analistes
+            <div className="border-l-2 border-[#2E1065] pl-3 text-xs font-semibold tracking-wider text-[#2E1065] uppercase dark:border-[#2563EB] dark:text-[#93C5FD]">
+              {t.eyebrow}
             </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
-              Blog i Fòrum d’Actualitat Financera Verificada
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
+              {t.title}
             </h2>
-            <p className="mt-3 text-base text-[#554E6E] dark:text-[#CFC9DE]">
-              Articles d’anàlisi, notícies d’última hora i alertes monetàries publicades exclusivament
-              per economistes, assessors i gestors d’inversió amb acreditació oficial verificada.
+            <p className="mt-3 text-base text-[#475569] dark:text-[#CBD5E1]">
+              {t.subtitle}
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="rounded bg-[#A682FF] px-5 py-2.5 text-xs font-bold text-[#181526] hover:bg-[#936BFF] whitespace-nowrap shrink-0 transition-colors cursor-pointer dark:bg-[#E08D79] dark:text-[#1F1A2E] dark:hover:bg-[#d57c67]"
+            className="rounded bg-[#7C3AED] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#6D28D9] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
-            Publicar Anàlisi Verificada
+            {t.publishBtn}
           </button>
         </div>
 
         {/* Clean underline category filter */}
-        <div className="mt-8 flex flex-wrap items-center gap-5 border-b border-[#A682FF]/20 dark:border-[#A682FF]/20">
+        <div className="mt-8 flex flex-wrap items-center gap-5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -282,11 +299,11 @@ export const VerifiedForum: React.FC = () => {
               onClick={() => setSelectedCategory(cat)}
               className={`border-b-2 pb-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat
-                  ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                  : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                  ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                  : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
               }`}
             >
-              {cat}
+              {cat === 'Totes' ? t.allCategoryLabel : t.categoryLabels[cat]}
             </button>
           ))}
         </div>
@@ -295,63 +312,73 @@ export const VerifiedForum: React.FC = () => {
         <div className="mt-8 space-y-6">
           {filteredPosts.map((post) => {
             const isCommentsOpen = openPostCommentsId === post.id;
+            const localizedPost = t.posts[post.id];
+            const displayRole = localizedPost?.role ?? post.role;
+            const displayCredentials = localizedPost?.credentials ?? post.credentials;
+            const displayTime = localizedPost?.time ?? post.time;
+            const displayTitle = localizedPost?.title ?? post.title;
+            const displaySummary = localizedPost?.summary ?? post.summary;
+            const displaySource = localizedPost?.source ?? post.source;
+            const displayTags = localizedPost?.tags ?? post.tags;
+            const displayCategory = t.categoryLabels[post.category] ?? post.category;
+
             return (
               <article
                 key={post.id}
-                className="overflow-hidden rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-4 sm:p-6 transition-colors dark:border-[#A682FF]/20 dark:bg-[#221E33]"
+                className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 transition-colors dark:border-[#2E1065] dark:bg-[#1E0A45]"
               >
                 {/* Author Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A682FF]/15 pb-3 dark:border-[#A682FF]/15">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3 dark:border-[#2E1065]">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#231F33] dark:text-white">
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-white">
                         {post.author}
                       </span>
                       {post.verified && (
                         <span
-                          title="Acreditació Professional Verificada (CFA / EFA / CNMV)"
-                          className="text-[10px] font-bold uppercase tracking-wider text-[#B86350] dark:text-[#E08D79]"
+                          title={t.verifiedTitle}
+                          className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]"
                         >
-                          · Acreditat
+                          {t.accreditedBadge}
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[#554E6E] dark:text-[#CFC9DE] mt-0.5">
-                      {post.role} · <span className="italic">{post.credentials}</span>
+                    <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                      {displayRole} · <span className="italic">{displayCredentials}</span>
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-[#645E7B] dark:text-[#A682FF] font-mono">
-                    {post.time}
+                  <div className="text-[11px] text-[#475569] dark:text-[#93C5FD] font-medium">
+                    {displayTime}
                   </div>
                 </div>
 
                 {/* Content */}
                 <div className="mt-4">
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="font-bold uppercase tracking-wider text-[#5E38C8] dark:text-[#A682FF]">
-                      {post.category}
+                    <span className="font-bold uppercase tracking-wider text-[#2E1065] dark:text-[#93C5FD]">
+                      {displayCategory}
                     </span>
-                    <span className="text-[#A682FF]">·</span>
-                    <span className="text-[#645E7B] dark:text-[#CFC9DE]/80">
-                      Font: {post.source}
+                    <span className="text-[#CBD5E1] dark:text-[#60A5FA]">·</span>
+                    <span className="text-[#475569] dark:text-[#CBD5E1]/85">
+                      {t.sourceLabel} {displaySource}
                     </span>
                   </div>
 
-                  <h3 className="mt-2.5 text-lg font-bold text-[#231F33] dark:text-white leading-snug">
-                    {post.title}
+                  <h3 className="mt-2.5 text-lg font-bold text-[#0F172A] dark:text-white leading-snug">
+                    {displayTitle}
                   </h3>
 
-                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#554E6E] dark:text-[#EAE6F3]/85">
-                    {post.summary}
+                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#475569] dark:text-[#E2E8F0]/90">
+                    {displaySummary}
                   </p>
 
                   {/* Tags */}
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {post.tags.map((tag, tIdx) => (
+                    {displayTags.map((tag, tIdx) => (
                       <span
                         key={tIdx}
-                        className="text-[11px] font-mono text-[#5E38C8] dark:text-[#A682FF]"
+                        className="text-[11px] font-medium text-[#2563EB] dark:text-[#93C5FD]"
                       >
                         {tag}
                       </span>
@@ -360,19 +387,20 @@ export const VerifiedForum: React.FC = () => {
                 </div>
 
                 {/* Footer stats & interactions */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#A682FF]/15 pt-3.5 dark:border-[#A682FF]/15">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3.5 dark:border-[#2E1065]">
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => handleUpvote(post.id)}
                       className={`flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         post.userVoted
-                          ? 'border-[#E08D79] bg-[#E08D79] text-[#1F1A2E] font-bold'
-                          : 'border-[#A682FF]/30 bg-white text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:bg-[#181526] dark:text-[#EAE6F3]'
+                          ? 'border-[#7C3AED] bg-[#7C3AED] text-white font-bold hover:bg-[#6D28D9]'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#2E1065] dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-[#F8FAFC]'
                       }`}
                     >
                       <ThumbsUp className="h-3.5 w-3.5" />
-                      <span>{post.upvotes} Recomanacions</span>
+                      <span className="font-display tabular-nums">{post.upvotes}</span>
+                      <span>{t.recommendationsLabel}</span>
                     </button>
 
                     <button
@@ -380,50 +408,65 @@ export const VerifiedForum: React.FC = () => {
                       onClick={() =>
                         setOpenPostCommentsId(isCommentsOpen ? null : post.id)
                       }
-                      className="flex items-center gap-1.5 rounded border border-[#A682FF]/30 bg-white px-3 py-1.5 text-xs text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:bg-[#181526] dark:text-[#EAE6F3] transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs text-[#0F172A] hover:border-[#2E1065] dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-[#F8FAFC] dark:hover:border-[#2563EB] transition-colors cursor-pointer"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 text-[#5E38C8] dark:text-[#A682FF]" />
-                      <span>{post.comments.length} Comentaris d'Experts</span>
+                      <MessageSquare className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#93C5FD]" />
+                      <span className="font-display tabular-nums">{post.comments.length}</span>
+                      <span>{t.expertCommentsLabel}</span>
                     </button>
                   </div>
 
-                  <span className="text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60 hidden sm:inline-block">
-                    Supervisat per comitè editorial
+                  <span className="text-[11px] text-[#475569] dark:text-[#CBD5E1]/75 hidden sm:inline-block">
+                    {t.supervisedBy}
                   </span>
                 </div>
 
                 {/* Comments section */}
                 {isCommentsOpen && (
-                  <div className="mt-4 space-y-3 rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                    <div className="text-xs font-bold text-[#231F33] dark:text-white border-b border-[#A682FF]/15 pb-2 dark:border-[#A682FF]/15">
-                      Debat entre Membres Verificats ({post.comments.length})
+                  <div className="mt-4 space-y-3 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-white border-b border-[#E2E8F0] pb-2 dark:border-[#2E1065]">
+                      {t.debateTitle} (<span className="font-display tabular-nums">{post.comments.length}</span>)
                     </div>
 
                     {post.comments.length === 0 ? (
-                      <div className="py-2 text-xs text-[#645E7B] dark:text-[#CFC9DE]/70 italic">
-                        Encara no hi ha comentaris en aquest fil. Sigues el primer a aportar la teva anàlisi.
+                      <div className="py-2 text-xs text-[#475569] dark:text-[#CBD5E1]/80 italic">
+                        {t.noComments}
                       </div>
                     ) : (
-                      post.comments.map((c) => (
-                        <div key={c.id} className="rounded bg-[#F8F7FA] p-3 text-xs dark:bg-[#221E33]">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-bold text-[#5E38C8] dark:text-[#A682FF] flex items-center gap-1">
-                              {c.author} · <span className="font-normal text-[#645E7B] dark:text-[#CFC9DE]">{c.role}</span>
-                            </span>
-                            <span className="text-[#645E7B] dark:text-[#A682FF] font-mono">{c.time}</span>
+                      post.comments.map((c, cIdx) => {
+                        const localizedComment = !c.isUserComment
+                          ? localizedPost?.comments?.[cIdx]
+                          : undefined;
+                        const commentAuthor = c.isUserComment ? t.youAuthor : c.author;
+                        const commentRole = c.isUserComment
+                          ? t.registeredInvestorRole
+                          : localizedComment?.role ?? c.role;
+                        const commentTime = c.isUserComment
+                          ? t.justNow
+                          : localizedComment?.time ?? c.time;
+                        const commentText = localizedComment?.text ?? c.text;
+
+                        return (
+                          <div key={c.id} className="rounded border border-[#E2E8F0] bg-white p-3 text-xs dark:border-[#2E1065] dark:bg-[#1E0A45]">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-bold text-[#2563EB] dark:text-[#93C5FD] flex items-center gap-1">
+                                {commentAuthor} · <span className="font-normal text-[#475569] dark:text-[#CBD5E1]">{commentRole}</span>
+                              </span>
+                              <span className="text-[#475569] dark:text-[#93C5FD]">{commentTime}</span>
+                            </div>
+                            <p className="mt-1.5 text-[#475569] dark:text-[#F8FAFC] leading-relaxed">
+                              {commentText}
+                            </p>
                           </div>
-                          <p className="mt-1.5 text-[#554E6E] dark:text-[#EAE6F3] leading-relaxed">
-                            {c.text}
-                          </p>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
 
                     {/* Add comment input */}
                     <div className="mt-3 flex gap-2">
                       <input
                         type="text"
-                        placeholder="Afegeix la teva aportació tècnica o pregunta a l’autor..."
+                        placeholder={t.commentPlaceholder}
                         value={newCommentText[post.id] || ''}
                         onChange={(e) =>
                           setNewCommentText({
@@ -437,13 +480,13 @@ export const VerifiedForum: React.FC = () => {
                             handleAddComment(post.id);
                           }
                         }}
-                        className="flex-1 rounded border border-[#A682FF]/35 bg-white px-3 py-2 text-xs text-[#231F33] placeholder:text-[#645E7B]/60 focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#221E33] dark:text-white"
+                        className="flex-1 rounded border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#475569]/70 focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#1E0A45] dark:text-white dark:focus:border-[#60A5FA]"
                       />
                       <button
                         type="button"
                         onClick={() => handleAddComment(post.id)}
-                        aria-label="Enviar comentari"
-                        className="flex items-center justify-center rounded bg-[#A682FF] px-3.5 text-[#181526] hover:bg-[#936BFF] dark:bg-[#E08D79] dark:text-[#1F1A2E] transition-colors cursor-pointer"
+                        aria-label={t.sendCommentAria}
+                        className="flex items-center justify-center rounded bg-[#7C3AED] px-3.5 text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                       >
                         <Send className="h-3.5 w-3.5" />
                       </button>
@@ -459,24 +502,24 @@ export const VerifiedForum: React.FC = () => {
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
             <div
-              className="fixed inset-0 bg-[#171423]/75"
+              className="fixed inset-0 bg-[#0F0626]/85"
               onClick={() => setIsModalOpen(false)}
             />
-            <div className="relative w-full max-w-xl rounded-md border border-[#A682FF]/35 bg-white p-6 shadow-2xl dark:bg-[#221E33]">
-              <div className="flex items-center justify-between border-b border-[#A682FF]/20 pb-3 dark:border-[#A682FF]/20">
+            <div className="relative w-full max-w-xl rounded-md border border-[#E2E8F0] bg-white p-6 shadow-2xl dark:border-[#2563EB]/30 dark:bg-[#1E0A45]">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 dark:border-[#2E1065]">
                 <div>
-                  <span className="text-xs font-bold text-[#5E38C8] uppercase dark:text-[#A682FF]">
-                    Comunitat de Professionals
+                  <span className="text-xs font-bold text-[#2563EB] uppercase dark:text-[#93C5FD]">
+                    {t.modalEyebrow}
                   </span>
-                  <h3 className="text-lg font-bold text-[#231F33] dark:text-white">
-                    Publicar Anàlisi o Notícia Financera
+                  <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
+                    {t.modalTitle}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  aria-label="Tancar modal"
-                  className="rounded p-1 text-[#645E7B] hover:bg-[#F8F7FA] dark:text-[#CFC9DE] dark:hover:bg-[#2D2842]"
+                  aria-label={t.closeModalAria}
+                  className="rounded p-1 text-[#475569] hover:bg-[#F8FAFC] dark:text-[#CBD5E1] dark:hover:bg-[#2E1065] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -485,154 +528,154 @@ export const VerifiedForum: React.FC = () => {
               <form onSubmit={handleCreatePost} className="mt-4 space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Nom i Cognoms *
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.author}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ex. Carles Rovira, EFA"
+                      placeholder={t.fields.authorPh}
                       value={newPostForm.author}
                       onChange={(e) =>
                         setNewPostForm({ ...newPostForm, author: e.target.value })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
 
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Càrrec o Especialitat *
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.role}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ex. Gestor de Renda Fixa"
+                      placeholder={t.fields.rolePh}
                       value={newPostForm.role}
                       onChange={(e) =>
                         setNewPostForm({ ...newPostForm, role: e.target.value })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Acreditació Oficial (CFA, EFA, etc.)
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.credentials}
                     </label>
                     <input
                       type="text"
-                      placeholder="Ex. Membre EFPA nº 19.821"
+                      placeholder={t.fields.credentialsPh}
                       value={newPostForm.credentials}
                       onChange={(e) =>
                         setNewPostForm({ ...newPostForm, credentials: e.target.value })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
 
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Categoria Temàtica
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.category}
                     </label>
                     <select
                       value={newPostForm.category}
                       onChange={(e) =>
                         setNewPostForm({
                           ...newPostForm,
-                          category: e.target.value as ForumPost['category'],
+                          category: e.target.value as ForumCategoryKey,
                         })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     >
-                      <option value="Macroeconomia">Macroeconomia</option>
-                      <option value="Monetari & BCE">Monetari & BCE</option>
-                      <option value="Fiscalitat & Regulació">Fiscalitat & Regulació</option>
-                      <option value="Immobiliari">Immobiliari</option>
-                      <option value="Mercats & ETFs">Mercats & ETFs</option>
+                      {CATEGORY_KEYS.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {t.categoryLabels[cat]}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                    Titular de la Notícia Financera *
+                  <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {t.fields.title}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Ex. El Tresor adjudica lletres a 12 mesos amb màxim interès de l'any..."
+                    placeholder={t.fields.titlePh}
                     value={newPostForm.title}
                     onChange={(e) =>
                       setNewPostForm({ ...newPostForm, title: e.target.value })
                     }
-                    className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                    className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                    Anàlisi i Resum Tècnic *
+                  <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {t.fields.summary}
                   </label>
                   <textarea
                     rows={3}
                     required
-                    placeholder="Exposa breument l'impacte d'aquesta notícia sobre el patrimoni i les carteres d'inversió..."
+                    placeholder={t.fields.summaryPh}
                     value={newPostForm.summary}
                     onChange={(e) =>
                       setNewPostForm({ ...newPostForm, summary: e.target.value })
                     }
-                    className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                    className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Font de les Dades
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.source}
                     </label>
                     <input
                       type="text"
-                      placeholder="Ex. Banc d'Espanya / CNMV"
+                      placeholder={t.fields.sourcePh}
                       value={newPostForm.source}
                       onChange={(e) =>
                         setNewPostForm({ ...newPostForm, source: e.target.value })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
 
                   <div>
-                    <label className="font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                      Etiquetes (separades per comes)
+                    <label className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.fields.tags}
                     </label>
                     <input
                       type="text"
-                      placeholder="#BCE, #Deute, #Tresor"
+                      placeholder={t.fields.tagsPh}
                       value={newPostForm.tags}
                       onChange={(e) =>
                         setNewPostForm({ ...newPostForm, tags: e.target.value })
                       }
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 p-2 text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#A682FF]/20 flex justify-end gap-2 dark:border-[#A682FF]/20">
+                <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex justify-end gap-2 dark:border-[#2E1065]">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="rounded border border-[#A682FF]/35 px-4 py-2 text-[#231F33] dark:border-[#A682FF]/30 dark:text-[#EAE6F3] cursor-pointer"
+                    className="rounded border border-[#E2E8F0] px-4 py-2 text-[#0F172A] dark:border-[#2E1065] dark:text-[#F8FAFC] cursor-pointer"
                   >
-                    Cancel·lar
+                    {t.fields.cancel}
                   </button>
                   <button
                     type="submit"
-                    className="rounded bg-[#A682FF] px-5 py-2 font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                    className="rounded bg-[#7C3AED] px-5 py-2 font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                   >
-                    Publicar Anàlisi
+                    {t.fields.submit}
                   </button>
                 </div>
               </form>

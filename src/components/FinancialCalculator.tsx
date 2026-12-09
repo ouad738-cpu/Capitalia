@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { COMPARATOR_CALC_TRANSLATIONS } from '../i18n/translationsComparatorCalc.ts';
 
 interface FinancialCalculatorProps {
   onOpenBookingWithDetails: (details: string) => void;
@@ -7,6 +9,9 @@ interface FinancialCalculatorProps {
 export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
   onOpenBookingWithDetails,
 }) => {
+  const { language, locale } = useLanguage();
+  const t = COMPARATOR_CALC_TRANSLATIONS[language].calculator;
+
   const [activeTab, setActiveTab] = useState<'compound' | 'profile' | 'retirement'>('compound');
 
   // Compound Interest State
@@ -82,54 +87,58 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
 
   const profileData = useMemo(() => {
     if (profileScore <= 5) {
+      const p = t.profiles.conservative;
       return {
-        name: 'Conservador',
-        description: 'Prioritat absoluta en la preservació del capital i generació de rendes previsibles amb mínima volatilitat.',
-        expectedReturn: '3.5% – 4.5% anual',
-        horizon: '1 a 3 anys',
+        name: p.name,
+        description: p.desc,
+        expectedReturn: p.ret,
+        horizon: p.horizon,
         allocation: [
-          { name: 'Renda Fixa Sobirana / Monetari', pct: 65, color: 'bg-[#5E38C8]' },
-          { name: 'Renda Fixa Corporativa Grau Inversió', pct: 20, color: 'bg-[#A682FF]' },
-          { name: 'Renda Variable Global', pct: 15, color: 'bg-[#E08D79]' },
+          { name: p.alloc[0], pct: 65, color: 'bg-[#2E1065] dark:bg-[#2E1065]' },
+          { name: p.alloc[1], pct: 20, color: 'bg-[#2563EB]' },
+          { name: p.alloc[2], pct: 15, color: 'bg-[#7C3AED]' },
         ],
       };
     } else if (profileScore <= 8) {
+      const p = t.profiles.balanced;
       return {
-        name: 'Equilibrat',
-        description: 'Cerca un equilibri entre el creixement del patrimoni a mig termini i la protecció davant de turbulències borsàries.',
-        expectedReturn: '5.5% – 6.8% anual',
-        horizon: '3 a 7 anys',
+        name: p.name,
+        description: p.desc,
+        expectedReturn: p.ret,
+        horizon: p.horizon,
         allocation: [
-          { name: 'Renda Variable Global Diversificada', pct: 45, color: 'bg-[#E08D79]' },
-          { name: 'Renda Fixa Global & Bons Indexats a Inflació', pct: 45, color: 'bg-[#5E38C8]' },
-          { name: 'Actius Reals / Or / Liquiditat', pct: 10, color: 'bg-[#A682FF]' },
+          { name: p.alloc[0], pct: 45, color: 'bg-[#2563EB]' },
+          { name: p.alloc[1], pct: 45, color: 'bg-[#2E1065]' },
+          { name: p.alloc[2], pct: 10, color: 'bg-[#7C3AED]' },
         ],
       };
     } else if (profileScore <= 10) {
+      const p = t.profiles.growth;
       return {
-        name: 'Creixement',
-        description: 'Enfocat a batre sostingudament la inflació a llarg termini, amb capacitat de tolerar fluctuacions intermèdies.',
-        expectedReturn: '7.5% – 8.8% anual',
-        horizon: '7 a 15 anys',
+        name: p.name,
+        description: p.desc,
+        expectedReturn: p.ret,
+        horizon: p.horizon,
         allocation: [
-          { name: 'Renda Variable Global (MSCI World / S&P)', pct: 75, color: 'bg-[#E08D79]' },
-          { name: 'Renda Fixa Estratègica & Deute Privat', pct: 20, color: 'bg-[#5E38C8]' },
-          { name: 'Liquiditat Oportunista', pct: 5, color: 'bg-[#A682FF]' },
+          { name: p.alloc[0], pct: 75, color: 'bg-[#2563EB]' },
+          { name: p.alloc[1], pct: 20, color: 'bg-[#2E1065]' },
+          { name: p.alloc[2], pct: 5, color: 'bg-[#7C3AED]' },
         ],
       };
     } else {
+      const p = t.profiles.dynamic;
       return {
-        name: 'Dinàmic / Agressiu',
-        description: 'Maximitza l’efecte de l’interès compost a horitzons llargs, amb alta tolerància a la volatilitat de mercat.',
-        expectedReturn: '9.0% – 10.5% anual',
-        horizon: 'Més de 10 anys',
+        name: p.name,
+        description: p.desc,
+        expectedReturn: p.ret,
+        horizon: p.horizon,
         allocation: [
-          { name: 'Renda Variable Global & Temàtica', pct: 90, color: 'bg-[#E08D79]' },
-          { name: 'Renda Fixa / Liquiditat Tàctica', pct: 10, color: 'bg-[#A682FF]' },
+          { name: p.alloc[0], pct: 90, color: 'bg-[#2563EB]' },
+          { name: p.alloc[1], pct: 10, color: 'bg-[#7C3AED]' },
         ],
       };
     }
-  }, [profileScore]);
+  }, [profileScore, t.profiles]);
 
   // Retirement Calculation (4% rule)
   const retirementResults = useMemo(() => {
@@ -157,35 +166,42 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
     };
   }, [currentAge, retirementAge, desiredMonthlyExpenses, expectedPublicPension, existingSavings]);
 
+  const interestSharePct = String(
+    Math.round((compoundResults.finalInterest / (compoundResults.finalTotal || 1)) * 100)
+  );
+  const feeSavingsFormatted = Math.round(compoundResults.finalTotal * 0.18).toLocaleString(locale);
+
   return (
-    <section id="simulador" className="border-b border-[#A682FF]/20 bg-white py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#A682FF]/20 dark:bg-[#181526]">
+    <section
+      id="simulador"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#2E1065] dark:bg-[#0F0626]"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-2xl">
-          <div className="border-l-2 border-[#A682FF] pl-3 text-xs font-semibold tracking-wider text-[#5E38C8] uppercase dark:text-[#A682FF]">
-            Eines Interactives · Planificació Patrimonial
+          <div className="border-l-2 border-[#2E1065] pl-3 text-xs font-semibold tracking-wider text-[#2E1065] uppercase dark:border-[#2563EB] dark:text-[#93C5FD]">
+            {t.eyebrow}
           </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
-            Simuladors patrimonials i test de perfil inversor
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
+            {t.title}
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-[#554E6E] dark:text-[#CFC9DE]">
-            Projecta el creixement del teu capital, descobreix la teva assignació òptima d’actius
-            o calcula la quantia exacta per assolir la jubilació anticipada.
+          <p className="mt-3 text-sm sm:text-base text-[#475569] dark:text-[#CBD5E1]">
+            {t.subtitle}
           </p>
         </div>
 
-        {/* Clean underline tabs (no pill box + icons) */}
-        <div className="mt-8 flex flex-wrap items-center gap-6 border-b border-[#A682FF]/20 dark:border-[#A682FF]/20">
+        {/* Clean underline tabs */}
+        <div className="mt-8 flex flex-wrap items-center gap-6 border-b border-[#E2E8F0] dark:border-[#2E1065]">
           <button
             type="button"
             onClick={() => setActiveTab('compound')}
             className={`border-b-2 pb-2.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'compound'
-                ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
             }`}
           >
-            Simulador d’Interès Compost
+            {t.tabCompound}
           </button>
 
           <button
@@ -194,11 +210,11 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
             onClick={() => setActiveTab('profile')}
             className={`border-b-2 pb-2.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'profile'
-                ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
             }`}
           >
-            Test MiFID de Perfil Inversor
+            {t.tabProfile}
           </button>
 
           <button
@@ -206,11 +222,11 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
             onClick={() => setActiveTab('retirement')}
             className={`border-b-2 pb-2.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'retirement'
-                ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
             }`}
           >
-            Calculadora de Retir &amp; Independència
+            {t.tabRetirement}
           </button>
         </div>
 
@@ -218,20 +234,20 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
         {activeTab === 'compound' && (
           <div className="mt-8 grid gap-6 sm:gap-8 lg:grid-cols-12">
             {/* Input Parameters */}
-            <div className="rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-4 sm:p-6 lg:col-span-5 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
-              <h3 className="text-base font-bold text-[#231F33] dark:text-white">
-                Paràmetres d’Estalvi i Inversió
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 lg:col-span-5 dark:border-[#2E1065] dark:bg-[#1E0A45]">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                {t.compTitle}
               </h3>
-              <p className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                Ajusta els valors per veure l’efecte geomètric del temps sobre els teus diners.
+              <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                {t.compSubtitle}
               </p>
 
               <div className="mt-6 space-y-5">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catInitialCapital">Capital inicial disponible</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {initialCapital.toLocaleString('ca-ES')} €
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catInitialCapital">{t.initialCapitalLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {initialCapital.toLocaleString(locale)} €
                     </span>
                   </div>
                   <input
@@ -242,9 +258,9 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="5000"
                     value={initialCapital}
                     onChange={(e) => setInitialCapital(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono">
+                  <div className="mt-1 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70 font-display">
                     <span>0 €</span>
                     <span>100k €</span>
                     <span>200k €</span>
@@ -252,10 +268,10 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catMonthlyContribution">Aportació periòdica mensual</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {monthlyContribution.toLocaleString('ca-ES')} €/mes
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catMonthlyContribution">{t.monthlyContribLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {monthlyContribution.toLocaleString(locale)} {t.perMonthUnit}
                     </span>
                   </div>
                   <input
@@ -266,20 +282,20 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="50"
                     value={monthlyContribution}
                     onChange={(e) => setMonthlyContribution(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono">
+                  <div className="mt-1 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70 font-display">
                     <span>50 €</span>
-                    <span>1.500 €</span>
-                    <span>3.000 €</span>
+                    <span>{(1500).toLocaleString(locale)} €</span>
+                    <span>{(3000).toLocaleString(locale)} €</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catYearsHorizon">Horitzó temporal d'inversió</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {years} anys
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catYearsHorizon">{t.horizonLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {years} {t.yearsWord}
                     </span>
                   </div>
                   <input
@@ -290,20 +306,20 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="1"
                     value={years}
                     onChange={(e) => setYears(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono">
-                    <span>3 anys</span>
-                    <span>18 anys</span>
-                    <span>35 anys</span>
+                  <div className="mt-1 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70 font-display">
+                    <span>3 {t.yearsWord}</span>
+                    <span>18 {t.yearsWord}</span>
+                    <span>35 {t.yearsWord}</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catAnnualReturn">Rendibilitat anual estimada</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#B86350] dark:text-[#E08D79]">
-                      {annualReturn.toFixed(1)}% anual
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catAnnualReturn">{t.annualReturnLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {annualReturn.toFixed(1)}% {t.annualWord}
                     </span>
                   </div>
                   <input
@@ -314,16 +330,16 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="0.5"
                     value={annualReturn}
                     onChange={(e) => setAnnualReturn(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60">
-                    <span>Defensiu (3%)</span>
-                    <span>Equilibrat (6%)</span>
-                    <span>Indexat Global (8-10%)</span>
+                  <div className="mt-1 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70">
+                    <span>{t.defensiveLabel}</span>
+                    <span>{t.balancedLabel}</span>
+                    <span>{t.indexedLabel}</span>
                   </div>
                 </div>
 
-                <div className="rounded border border-[#A682FF]/20 bg-white p-3.5 dark:border-[#A682FF]/25 dark:bg-[#181526]">
+                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#2E1065] dark:bg-[#0F0626]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <input
@@ -331,78 +347,78 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                         id="catAdjustInflation"
                         checked={adjustInflation}
                         onChange={(e) => setAdjustInflation(e.target.checked)}
-                        className="h-4 w-4 rounded border-[#A682FF]/35 accent-[#5E38C8] dark:accent-[#A682FF]"
+                        className="h-4 w-4 rounded border-[#E2E8F0] accent-[#2E1065] dark:accent-[#60A5FA]"
                       />
-                      <label htmlFor="catAdjustInflation" className="text-xs font-medium text-[#231F33] dark:text-[#EAE6F3] cursor-pointer">
-                        Ajustar per inflació real ({inflationRate}%)
+                      <label htmlFor="catAdjustInflation" className="text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer">
+                        {t.adjustInflationLabel(inflationRate)}
                       </label>
                     </div>
-                    <span className="text-[11px] text-[#5E38C8] dark:text-[#A682FF] font-mono">Poder adquisitiu real</span>
+                    <span className="text-[11px] text-[#2563EB] dark:text-[#60A5FA] font-medium">{t.realPurchasingPower}</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Results */}
-            <div className="flex flex-col justify-between rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-4 sm:p-6 lg:col-span-7 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
+            <div className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 lg:col-span-7 dark:border-[#2E1065] dark:bg-[#1E0A45]">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-[#231F33] dark:text-white">
-                    Resultat Projectat a {years} Anys
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                    {t.projectedResult} <span className="font-display tabular-nums">{years}</span> {t.yearsCaps}
                   </h3>
-                  <span className="text-xs text-[#645E7B] font-mono dark:text-[#CFC9DE]">
-                    {adjustInflation ? 'Valors Reals (Euros d’avui)' : 'Valors Nominals'}
+                  <span className="text-xs text-[#475569] font-medium dark:text-[#CBD5E1]">
+                    {adjustInflation ? t.realValues : t.nominalValues}
                   </span>
                 </div>
 
                 <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                    <div className="text-xs text-[#645E7B] dark:text-[#CFC9DE]">Patrimoni Final</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#231F33] font-mono tabular-nums dark:text-white">
-                      {compoundResults.finalTotal.toLocaleString('ca-ES')} €
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
+                    <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">{t.finalWealth}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#2E1065] font-display tabular-nums dark:text-white">
+                      {compoundResults.finalTotal.toLocaleString(locale)} €
                     </div>
                   </div>
 
-                  <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                    <div className="text-xs text-[#645E7B] dark:text-[#CFC9DE]">Capital Aportat</div>
-                    <div className="mt-1 text-2xl font-bold text-[#5E38C8] font-mono tabular-nums dark:text-[#A682FF]">
-                      {compoundResults.finalInvested.toLocaleString('ca-ES')} €
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
+                    <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">{t.investedCapital}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#0F172A] font-display tabular-nums dark:text-[#CBD5E1]">
+                      {compoundResults.finalInvested.toLocaleString(locale)} €
                     </div>
                   </div>
 
-                  <div className="rounded border-l-4 border-[#E08D79] border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:border-l-[#E08D79] dark:bg-[#181526]">
-                    <div className="text-xs font-semibold text-[#B86350] dark:text-[#E08D79]">Interessos Generats</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#B86350] font-mono tabular-nums dark:text-[#E08D79]">
-                      +{compoundResults.finalInterest.toLocaleString('ca-ES')} €
+                  <div className="rounded border-l-4 border-[#2563EB] border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:border-l-[#60A5FA] dark:bg-[#0F0626]">
+                    <div className="text-xs font-semibold text-[#2563EB] dark:text-[#93C5FD]">{t.generatedInterest}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#2563EB] font-display tabular-nums dark:text-[#60A5FA]">
+                      +{compoundResults.finalInterest.toLocaleString(locale)} €
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-8">
-                  <div className="flex items-center justify-between text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                    <span>Curva de creixement de capital</span>
+                  <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    <span>{t.growthCurve}</span>
                     <span className="flex items-center gap-3">
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-xs bg-[#E08D79]"></span> Total
+                        <span className="h-2 w-2 rounded-xs bg-[#2563EB]"></span> {t.totalLegend}
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-xs bg-[#A682FF]"></span> Aportacions
+                        <span className="h-2 w-2 rounded-xs bg-[#7C3AED]"></span> {t.contribLegend}
                       </span>
                     </span>
                   </div>
 
-                  <div className="mt-3 h-52 w-full rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
+                  <div className="mt-3 h-52 w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
                     <svg className="h-full w-full overflow-visible" viewBox="0 0 600 160">
                       <defs>
-                        <linearGradient id="wealthCoralArea" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#E08D79" stopOpacity="0.32" />
-                          <stop offset="100%" stopColor="#A682FF" stopOpacity="0.04" />
+                        <linearGradient id="wealthElectricArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.34" />
+                          <stop offset="100%" stopColor="#2E1065" stopOpacity="0.05" />
                         </linearGradient>
                       </defs>
 
-                      <line x1="0" y1="40" x2="600" y2="40" stroke="currentColor" className="text-[#A682FF]/15 dark:text-[#A682FF]/15" strokeDasharray="3 3" />
-                      <line x1="0" y1="90" x2="600" y2="90" stroke="currentColor" className="text-[#A682FF]/15 dark:text-[#A682FF]/15" strokeDasharray="3 3" />
-                      <line x1="0" y1="140" x2="600" y2="140" stroke="currentColor" className="text-[#A682FF]/25 dark:text-[#A682FF]/30" />
+                      <line x1="0" y1="40" x2="600" y2="40" stroke="currentColor" className="text-[#475569]/20 dark:text-[#60A5FA]/15" strokeDasharray="3 3" />
+                      <line x1="0" y1="90" x2="600" y2="90" stroke="currentColor" className="text-[#475569]/20 dark:text-[#60A5FA]/15" strokeDasharray="3 3" />
+                      <line x1="0" y1="140" x2="600" y2="140" stroke="currentColor" className="text-[#475569]/30 dark:text-[#60A5FA]/30" />
 
                       {(() => {
                         const maxVal = Math.max(...compoundResults.trajectory.map((d) => d.total), 1);
@@ -423,52 +439,43 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
 
                         return (
                           <>
-                            <path d={areaD} fill="url(#wealthCoralArea)" />
-                            <path d={investedLineD} fill="none" stroke="#A682FF" strokeWidth="2" strokeDasharray="4 4" />
-                            <path d={lineD} fill="none" stroke="#E08D79" strokeWidth="3" />
+                            <path d={areaD} fill="url(#wealthElectricArea)" />
+                            <path d={investedLineD} fill="none" stroke="#7C3AED" strokeWidth="2" strokeDasharray="4 4" />
+                            <path d={lineD} fill="none" stroke="#2563EB" strokeWidth="3" />
                           </>
                         );
                       })()}
                     </svg>
                   </div>
-                  <div className="mt-2 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/65 font-mono">
-                    <span>Any 0</span>
-                    <span>Any {Math.round(years / 2)}</span>
-                    <span>Any {years}</span>
+                  <div className="mt-2 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70 font-display">
+                    <span>{t.yearWord} 0</span>
+                    <span>{t.yearWord} {Math.round(years / 2)}</span>
+                    <span>{t.yearWord} {years}</span>
                   </div>
                 </div>
 
-                <div className="mt-6 rounded border border-[#A682FF]/20 bg-white p-4 text-xs text-[#554E6E] dark:border-[#A682FF]/20 dark:bg-[#181526] dark:text-[#EAE6F3]">
-                  <span className="font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                    Diagnòstic de l'Assessor:
+                <div className="mt-6 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#475569] dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-[#F8FAFC]">
+                  <span className="font-bold text-[#2E1065] dark:text-[#93C5FD]">
+                    {t.advisorDiagLabel}
                   </span>{' '}
-                  L'interès compost genera el{' '}
-                  <strong className="font-mono text-[#B86350] dark:text-[#E08D79]">
-                    {Math.round((compoundResults.finalInterest / (compoundResults.finalTotal || 1)) * 100)}%
-                  </strong>{' '}
-                  del capital total final. Reduint un 1,5% de comissions de la banca comercial espanyola,
-                  t'estalvies més de{' '}
-                  <strong className="font-mono text-[#B86350] dark:text-[#E08D79]">
-                    {Math.round(compoundResults.finalTotal * 0.18).toLocaleString('ca-ES')} €
-                  </strong>{' '}
-                  directes per a la teva família.
+                  {t.advisorDiag(interestSharePct, feeSavingsFormatted)}
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-[#A682FF]/15 pt-4 dark:border-[#A682FF]/20">
-                <span className="text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                  Vols una auditoria de la teva cartera actual sense compromís?
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-[#E2E8F0] pt-4 dark:border-[#2E1065]">
+                <span className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  {t.auditPrompt}
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     onOpenBookingWithDetails(
-                      `Simulació Interès Compost: Inicial ${initialCapital.toLocaleString('ca-ES')} €, Aportació ${monthlyContribution} €/mes, Horitzó ${years} anys.`
+                      t.compBookingDetails(initialCapital.toLocaleString(locale), monthlyContribution, years)
                     )
                   }
-                  className="rounded bg-[#A682FF] px-4 py-2.5 text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                  className="rounded bg-[#7C3AED] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                 >
-                  Revisar aquest Pla amb un Assessor
+                  {t.reviewPlanBtn}
                 </button>
               </div>
             </div>
@@ -478,161 +485,83 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
         {/* TAB 2: RISK PROFILE (MIFID II) */}
         {activeTab === 'profile' && (
           <div className="mt-8 grid gap-8 lg:grid-cols-12">
-            <div className="space-y-4 rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-6 lg:col-span-7 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
-              <h3 className="text-base font-bold text-[#231F33] dark:text-white">
-                Qüestionari d’Idoneïtat i Tolerància al Risc
+            <div className="space-y-4 rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-7 dark:border-[#2E1065] dark:bg-[#1E0A45]">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                {t.mifidTitle}
               </h3>
-              <p className="text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                Respon a les 4 preguntes per determinar l’assignació estratègica d’actius segons la directiva MiFID II.
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                {t.mifidSubtitle}
               </p>
 
-              {/* Q1 */}
-              <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                <div className="text-xs font-bold text-[#231F33] dark:text-[#EAE6F3]">
-                  1. Quin és el teu objectiu patrimonial principal?
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {[
-                    { id: 1, label: 'Preservar capital', sub: 'Evitar caigudes' },
-                    { id: 2, label: 'Creixement moderat', sub: 'Batre inflació +2%' },
-                    { id: 3, label: 'Maximitzar rendibilitat', sub: 'Interès compost a llarg termini' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAnswers({ ...answers, 1: opt.id })}
-                      className={`rounded border p-3 text-left transition-colors cursor-pointer ${
-                        answers[1] === opt.id
-                          ? 'border-[#A682FF] bg-[#A682FF] text-[#181526] dark:border-[#A682FF] dark:bg-[#A682FF] dark:text-[#181526]'
-                          : 'border-[#A682FF]/20 text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:text-[#EAE6F3]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="mt-0.5 text-[11px] opacity-80">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q2 */}
-              <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                <div className="text-xs font-bold text-[#231F33] dark:text-[#EAE6F3]">
-                  2. Quin horitzó temporal preveus abans de necessitar aquests diners?
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {[
-                    { id: 1, label: 'Curt termini (< 3 anys)', sub: 'Liquiditat necessària aviat' },
-                    { id: 2, label: 'Mitjà termini (3 a 7 anys)', sub: 'Metes intermèdies' },
-                    { id: 3, label: 'Llarg termini (> 7 anys)', sub: 'Jubilació o futur familiar' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAnswers({ ...answers, 2: opt.id })}
-                      className={`rounded border p-3 text-left transition-colors cursor-pointer ${
-                        answers[2] === opt.id
-                          ? 'border-[#A682FF] bg-[#A682FF] text-[#181526] dark:border-[#A682FF] dark:bg-[#A682FF] dark:text-[#181526]'
-                          : 'border-[#A682FF]/20 text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:text-[#EAE6F3]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="mt-0.5 text-[11px] opacity-80">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q3 */}
-              <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                <div className="text-xs font-bold text-[#231F33] dark:text-[#EAE6F3]">
-                  3. Si el mercat cau un 15% temporalment en un mes, què faries?
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {[
-                    { id: 1, label: 'Vendria per por', sub: 'Intolerància a la volatilitat' },
-                    { id: 2, label: 'Esperaria sense canvis', sub: 'Confiança en el pla' },
-                    { id: 3, label: 'Aportaria més capital', sub: 'Oportunitat de compra' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAnswers({ ...answers, 3: opt.id })}
-                      className={`rounded border p-3 text-left transition-colors cursor-pointer ${
-                        answers[3] === opt.id
-                          ? 'border-[#A682FF] bg-[#A682FF] text-[#181526] dark:border-[#A682FF] dark:bg-[#A682FF] dark:text-[#181526]'
-                          : 'border-[#A682FF]/20 text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:text-[#EAE6F3]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="mt-0.5 text-[11px] opacity-80">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q4 */}
-              <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                <div className="text-xs font-bold text-[#231F33] dark:text-[#EAE6F3]">
-                  4. Quin nivell d’experiència prèvia tens en productes financers?
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {[
-                    { id: 1, label: 'Bàsica / Dipòsits', sub: 'Poc coneixement' },
-                    { id: 2, label: 'Fons & Plans', sub: 'Coneixement mitjà' },
-                    { id: 3, label: 'Avançada / Accions & ETFs', sub: 'Inversor experimentat' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAnswers({ ...answers, 4: opt.id })}
-                      className={`rounded border p-3 text-left transition-colors cursor-pointer ${
-                        answers[4] === opt.id
-                          ? 'border-[#A682FF] bg-[#A682FF] text-[#181526] dark:border-[#A682FF] dark:bg-[#A682FF] dark:text-[#181526]'
-                          : 'border-[#A682FF]/20 text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:text-[#EAE6F3]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="mt-0.5 text-[11px] opacity-80">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {t.questions.map((question, qIdx) => {
+                const qKey = qIdx + 1;
+                return (
+                  <div
+                    key={qKey}
+                    className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]"
+                  >
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {question.q}
+                    </div>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                      {question.opts.map((opt, oIdx) => {
+                        const optId = oIdx + 1;
+                        return (
+                          <button
+                            key={optId}
+                            type="button"
+                            onClick={() => setAnswers({ ...answers, [qKey]: optId })}
+                            className={`rounded border p-3 text-left transition-colors cursor-pointer ${
+                              answers[qKey] === optId
+                                ? 'border-[#2E1065] bg-[#2E1065] text-white dark:border-[#2563EB] dark:bg-[#2E1065]'
+                                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#2E1065] dark:border-[#2E1065] dark:bg-[#1E0A45] dark:text-[#F8FAFC] dark:hover:border-[#2563EB]'
+                            }`}
+                          >
+                            <div className="text-xs font-semibold">{opt.label}</div>
+                            <div className="mt-0.5 text-[11px] opacity-85">{opt.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Profile Outcome */}
-            <div className="flex flex-col justify-between rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-4 sm:p-6 lg:col-span-5 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
+            <div className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 lg:col-span-5 dark:border-[#2E1065] dark:bg-[#1E0A45]">
               <div>
-                <div className="border-l-2 border-[#A682FF] pl-2.5 text-xs font-bold tracking-wider text-[#5E38C8] uppercase dark:text-[#A682FF]">
-                  Perfil Resultant Dictaminat
+                <div className="border-l-2 border-[#2E1065] pl-2.5 text-xs font-bold tracking-wider text-[#2E1065] uppercase dark:border-[#2563EB] dark:text-[#93C5FD]">
+                  {t.resultingProfileEyebrow}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xl sm:text-2xl font-bold text-[#231F33] dark:text-white">
-                    Perfil {profileData.name}
+                  <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white">
+                    {t.profilePrefix} {profileData.name}
                   </h4>
-                  <span className="font-mono text-xs font-bold text-[#B86350] dark:text-[#E08D79]">
+                  <span className="font-display text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
                     {profileData.expectedReturn}
                   </span>
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#554E6E] dark:text-[#CFC9DE]">
+                <p className="mt-3 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
                   {profileData.description}
                 </p>
 
-                <div className="mt-4 flex items-center gap-4 border-t border-[#A682FF]/15 pt-3 text-xs text-[#554E6E] dark:border-[#A682FF]/20 dark:text-[#CFC9DE]">
+                <div className="mt-4 flex items-center gap-4 border-t border-[#E2E8F0] pt-3 text-xs text-[#475569] dark:border-[#2E1065] dark:text-[#CBD5E1]">
                   <div>
-                    <span className="opacity-70">Horitzó recomanat:</span>{' '}
-                    <strong className="text-[#5E38C8] dark:text-[#A682FF] font-semibold">
+                    <span className="opacity-80">{t.recommendedHorizon}</span>{' '}
+                    <strong className="text-[#2E1065] dark:text-[#93C5FD] font-semibold">
                       {profileData.horizon}
                     </strong>
                   </div>
                 </div>
 
                 <div className="mt-6">
-                  <div className="text-xs font-bold text-[#231F33] dark:text-white">
-                    Assignació Estratègica d’Actius (Asset Allocation)
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-white">
+                    {t.allocationTitle}
                   </div>
 
-                  <div className="mt-3 flex h-4 w-full overflow-hidden rounded bg-[#A682FF]/15 dark:bg-[#181526]">
+                  <div className="mt-3 flex h-4 w-full overflow-hidden rounded bg-[#E2E8F0] dark:bg-[#0F0626]">
                     {profileData.allocation.map((item, idx) => (
                       <div
                         key={idx}
@@ -647,15 +576,15 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     {profileData.allocation.map((item, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between rounded border border-[#A682FF]/15 bg-white p-2.5 text-xs dark:border-[#A682FF]/20 dark:bg-[#181526]"
+                        className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs dark:border-[#2E1065] dark:bg-[#0F0626]"
                       >
                         <div className="flex items-center gap-2">
                           <span className={`h-2.5 w-2.5 rounded-xs ${item.color} shrink-0`} />
-                          <span className="font-medium text-[#231F33] dark:text-[#EAE6F3]">
+                          <span className="font-medium text-[#0F172A] dark:text-[#F8FAFC]">
                             {item.name}
                           </span>
                         </div>
-                        <span className="font-mono font-bold tabular-nums text-[#5E38C8] dark:text-[#A682FF]">
+                        <span className="font-display font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                           {item.pct}%
                         </span>
                       </div>
@@ -664,17 +593,17 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                 </div>
               </div>
 
-              <div className="mt-6 border-t border-[#A682FF]/15 pt-4 dark:border-[#A682FF]/20">
+              <div className="mt-6 border-t border-[#E2E8F0] pt-4 dark:border-[#2E1065]">
                 <button
                   type="button"
                   onClick={() =>
                     onOpenBookingWithDetails(
-                      `Perfil Inversor MiFID: ${profileData.name} (${profileData.expectedReturn}). Assignació: ${profileData.allocation.map((a) => `${a.name} ${a.pct}%`).join(', ')}`
+                      `${t.profileBookingPrefix} ${profileData.name} (${profileData.expectedReturn}). ${profileData.allocation.map((a) => `${a.name} ${a.pct}%`).join(', ')}`
                     )
                   }
-                  className="w-full rounded bg-[#A682FF] py-3 text-center text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                  className="w-full rounded bg-[#7C3AED] py-3 text-center text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                 >
-                  Dissenyar Cartera per a Perfil {profileData.name}
+                  {t.designPortfolioBtn} {profileData.name}
                 </button>
               </div>
             </div>
@@ -684,19 +613,19 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
         {/* TAB 3: RETIREMENT */}
         {activeTab === 'retirement' && (
           <div className="mt-8 grid gap-6 sm:gap-8 lg:grid-cols-12">
-            <div className="rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-4 sm:p-6 lg:col-span-5 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
-              <h3 className="text-base font-bold text-[#231F33] dark:text-white">
-                Metes de Jubilació i Retir Desitjat
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 lg:col-span-5 dark:border-[#2E1065] dark:bg-[#1E0A45]">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                {t.retireTitle}
               </h3>
-              <p className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                Basat en l’estàndard internacional de taxa segura de retir del 4% (Regla Trinity).
+              <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                {t.retireSubtitle}
               </p>
 
               <div className="mt-6 space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="catCurrentAge" className="text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                      Edat actual
+                    <label htmlFor="catCurrentAge" className="text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.currentAgeLabel}
                     </label>
                     <input
                       id="catCurrentAge"
@@ -705,12 +634,12 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                       max="75"
                       value={currentAge}
                       onChange={(e) => setCurrentAge(Number(e.target.value))}
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 bg-white px-3 py-2 text-sm font-mono font-bold text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm font-display font-bold text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="catRetirementAge" className="text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                      Edat de retir desitjada
+                    <label htmlFor="catRetirementAge" className="text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                      {t.retireAgeLabel}
                     </label>
                     <input
                       id="catRetirementAge"
@@ -719,16 +648,16 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                       max="85"
                       value={retirementAge}
                       onChange={(e) => setRetirementAge(Number(e.target.value))}
-                      className="mt-1 w-full rounded border border-[#A682FF]/35 bg-white px-3 py-2 text-sm font-mono font-bold text-[#231F33] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white"
+                      className="mt-1 w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm font-display font-bold text-[#0F172A] focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catDesiredMonthly">Despesa mensual neta desitjada en retir</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {desiredMonthlyExpenses.toLocaleString('ca-ES')} €/mes
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catDesiredMonthly">{t.desiredMonthlyLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {desiredMonthlyExpenses.toLocaleString(locale)} {t.perMonthUnit}
                     </span>
                   </div>
                   <input
@@ -739,20 +668,20 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="100"
                     value={desiredMonthlyExpenses}
                     onChange={(e) => setDesiredMonthlyExpenses(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono">
-                    <span>1.000 €</span>
-                    <span>4.500 €</span>
-                    <span>8.000 €</span>
+                  <div className="mt-1 flex justify-between text-[11px] text-[#475569] dark:text-[#CBD5E1]/70 font-display">
+                    <span>{(1000).toLocaleString(locale)} €</span>
+                    <span>{(4500).toLocaleString(locale)} €</span>
+                    <span>{(8000).toLocaleString(locale)} €</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catExpectedPension">Pensió pública estimada prevista</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {expectedPublicPension.toLocaleString('ca-ES')} €/mes
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catExpectedPension">{t.expectedPensionLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {expectedPublicPension.toLocaleString(locale)} {t.perMonthUnit}
                     </span>
                   </div>
                   <input
@@ -763,15 +692,15 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="100"
                     value={expectedPublicPension}
                     onChange={(e) => setExpectedPublicPension(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-[#231F33] dark:text-[#EAE6F3]">
-                    <label htmlFor="catExistingSavings">Estalvi acumulat actual</label>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                      {existingSavings.toLocaleString('ca-ES')} €
+                  <div className="flex items-center justify-between text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    <label htmlFor="catExistingSavings">{t.existingSavingsLabel}</label>
+                    <span className="font-display tabular-nums text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                      {existingSavings.toLocaleString(locale)} €
                     </span>
                   </div>
                   <input
@@ -782,68 +711,71 @@ export const FinancialCalculator: React.FC<FinancialCalculatorProps> = ({
                     step="5000"
                     value={existingSavings}
                     onChange={(e) => setExistingSavings(Number(e.target.value))}
-                    className="mt-2 w-full cursor-pointer accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-2 w-full cursor-pointer"
                   />
                 </div>
               </div>
             </div>
 
             {/* Retirement Plan Analysis */}
-            <div className="flex flex-col justify-between rounded-md border border-[#A682FF]/20 bg-[#F8F7FA] p-6 lg:col-span-7 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
+            <div className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-6 lg:col-span-7 dark:border-[#2E1065] dark:bg-[#1E0A45]">
               <div>
-                <h3 className="text-base font-bold text-[#231F33] dark:text-white">
-                  Diagnòstic de Cobertura per a la teva Jubilació
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
+                  {t.retireDiagTitle}
                 </h3>
-                <p className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                  Bretxa financera a cobrir i capital objectiu necessari.
+                <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  {t.retireDiagSub}
                 </p>
 
                 <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                    <div className="text-xs text-[#645E7B] dark:text-[#CFC9DE]">Bretxa Mensual Privada</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#231F33] font-mono tabular-nums dark:text-white">
-                      {retirementResults.netMonthlyGap.toLocaleString('ca-ES')} €/m
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
+                    <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">{t.privateGapLabel}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#0F172A] font-display tabular-nums dark:text-white">
+                      {retirementResults.netMonthlyGap.toLocaleString(locale)} €/m
                     </div>
                   </div>
 
-                  <div className="rounded border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:bg-[#181526]">
-                    <div className="text-xs text-[#645E7B] dark:text-[#CFC9DE]">Capital Objectiu (Regla 4%)</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#231F33] font-mono tabular-nums dark:text-white">
-                      {retirementResults.targetPortfolio.toLocaleString('ca-ES')} €
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:bg-[#0F0626]">
+                    <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">{t.targetCapitalLabel}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#2E1065] font-display tabular-nums dark:text-white">
+                      {retirementResults.targetPortfolio.toLocaleString(locale)} €
                     </div>
                   </div>
 
-                  <div className="rounded border-l-4 border-[#E08D79] border border-[#A682FF]/20 bg-white p-4 dark:border-[#A682FF]/20 dark:border-l-[#E08D79] dark:bg-[#181526]">
-                    <div className="text-xs font-semibold text-[#B86350] dark:text-[#E08D79]">
-                      Estalvi Mensual Recomanat
+                  <div className="rounded border-l-4 border-[#2563EB] border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#2E1065] dark:border-l-[#60A5FA] dark:bg-[#0F0626]">
+                    <div className="text-xs font-semibold text-[#2563EB] dark:text-[#93C5FD]">
+                      {t.recMonthlySaveLabel}
                     </div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#B86350] font-mono tabular-nums dark:text-[#E08D79]">
+                    <div className="mt-1 text-2xl font-bold text-[#2563EB] font-display tabular-nums dark:text-[#60A5FA]">
                       {retirementResults.isFullyFunded
-                        ? 'Objectiu Cobert'
-                        : `${retirementResults.requiredMonthlySaving.toLocaleString('ca-ES')} €/m`}
+                        ? t.goalCovered
+                        : `${retirementResults.requiredMonthlySaving.toLocaleString(locale)} €/m`}
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6 rounded border border-[#A682FF]/20 bg-white p-4 text-xs text-[#554E6E] dark:border-[#A682FF]/20 dark:bg-[#181526] dark:text-[#EAE6F3]">
-                  <strong className="text-[#5E38C8] dark:text-[#A682FF]">Optimització fiscal clau:</strong>{' '}
-                  A Catalunya, rescatar plans de pensions i carteres sense planificar els trams d'IRPF pot
-                  costar fins a un 48% d'impostos. T'estructurem un calendari de rendes desacumulatives per
-                  minimitzar el cop tributari.
+                <div className="mt-6 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#475569] dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-[#F8FAFC]">
+                  <strong className="text-[#2E1065] dark:text-[#93C5FD]">{t.taxTipLabel}</strong>{' '}
+                  {t.taxTipDesc}
                 </div>
               </div>
 
-              <div className="mt-6 border-t border-[#A682FF]/15 pt-4 dark:border-[#A682FF]/20">
+              <div className="mt-6 border-t border-[#E2E8F0] pt-4 dark:border-[#2E1065]">
                 <button
                   type="button"
                   onClick={() =>
                     onOpenBookingWithDetails(
-                      `Pla de Jubilació: Edat actual ${currentAge}, Retir als ${retirementAge}. Bretxa ${retirementResults.netMonthlyGap} €/mes. Objectiu ${retirementResults.targetPortfolio.toLocaleString('ca-ES')} €.`
+                      t.retireBookingDetails(
+                        currentAge,
+                        retirementAge,
+                        retirementResults.netMonthlyGap,
+                        retirementResults.targetPortfolio.toLocaleString(locale)
+                      )
                     )
                   }
-                  className="w-full rounded bg-[#A682FF] py-3 text-center text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                  className="w-full rounded bg-[#7C3AED] py-3 text-center text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                 >
-                  Sol·licitar Estratègia Personalitzada de Retir
+                  {t.retireCta}
                 </button>
               </div>
             </div>

@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { COMPARATOR_CALC_TRANSLATIONS } from '../i18n/translationsComparatorCalc.ts';
 
 interface SpanishBanksComparatorProps {
   onOpenBookingWithBank: (bankName: string, capital: number) => void;
@@ -214,6 +216,9 @@ const SPANISH_BANKS: BankData[] = [
 export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
   onOpenBookingWithBank,
 }) => {
+  const { language, locale } = useLanguage();
+  const t = COMPARATOR_CALC_TRANSLATIONS[language].comparator;
+
   const [activeTab, setActiveTab] = useState<ComparatorTab>('inversions');
   const [selectedBankId, setSelectedBankId] = useState<string>('caixabank');
 
@@ -226,39 +231,40 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
   const [financeTermMonths, setFinanceTermMonths] = useState<number>(48);
 
   const selectedBank = SPANISH_BANKS.find((b) => b.id === selectedBankId) || SPANISH_BANKS[0];
-  const capitaliaFee = 0.35;
+  const localizedBank = t.banks[selectedBank.id] || t.banks.caixabank;
+  const moneyTreesFee = 0.35;
 
   const comparisonResults = useMemo(() => {
     const bankFeePct = selectedBank.avgFundFee / 100;
-    const capitaliaFeePct = capitaliaFee / 100;
+    const moneyTreesFeePct = moneyTreesFee / 100;
     const grossRate = annualGrossReturn / 100;
 
     const bankNetRate = grossRate - bankFeePct;
-    const capitaliaNetRate = grossRate - capitaliaFeePct;
+    const moneyTreesNetRate = grossRate - moneyTreesFeePct;
 
     const bankFinalCapital = Math.round(capital * Math.pow(1 + bankNetRate, horizonYears));
-    const capitaliaFinalCapital = Math.round(capital * Math.pow(1 + capitaliaNetRate, horizonYears));
+    const moneyTreesFinalCapital = Math.round(capital * Math.pow(1 + moneyTreesNetRate, horizonYears));
 
-    const totalLostFees = Math.max(0, capitaliaFinalCapital - bankFinalCapital);
+    const totalLostFees = Math.max(0, moneyTreesFinalCapital - bankFinalCapital);
 
     const directFeesBank = Math.round(capital * bankFeePct * horizonYears);
-    const directFeesCapitalia = Math.round(capital * capitaliaFeePct * horizonYears);
+    const directFeesMoneyTrees = Math.round(capital * moneyTreesFeePct * horizonYears);
 
     return {
       bankFinalCapital,
-      capitaliaFinalCapital,
+      moneyTreesFinalCapital,
       totalLostFees,
       directFeesBank,
-      directFeesCapitalia,
-      feeDifferencePct: (selectedBank.avgFundFee - capitaliaFee).toFixed(2),
+      directFeesMoneyTrees,
+      feeDifferencePct: (selectedBank.avgFundFee - moneyTreesFee).toFixed(2),
     };
-  }, [selectedBank, capital, horizonYears, annualGrossReturn, capitaliaFee]);
+  }, [selectedBank, capital, horizonYears, annualGrossReturn, moneyTreesFee]);
 
   const financingResults = useMemo(() => {
     const bFin = selectedBank.financing;
 
     const bankTinMonthly = bFin.prestec.tin / 100 / 12;
-    const capitaliaTinMonthly = 4.85 / 100 / 12;
+    const moneyTreesTinMonthly = 4.85 / 100 / 12;
 
     const bankMonthlyQuote =
       bankTinMonthly > 0
@@ -268,92 +274,94 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
           )
         : Math.round(financeAmount / financeTermMonths);
 
-    const capitaliaMonthlyQuote =
-      capitaliaTinMonthly > 0
+    const moneyTreesMonthlyQuote =
+      moneyTreesTinMonthly > 0
         ? Math.round(
-            (financeAmount * capitaliaTinMonthly) /
-              (1 - Math.pow(1 + capitaliaTinMonthly, -financeTermMonths))
+            (financeAmount * moneyTreesTinMonthly) /
+              (1 - Math.pow(1 + moneyTreesTinMonthly, -financeTermMonths))
           )
         : Math.round(financeAmount / financeTermMonths);
 
     const bankOpeningFee = Math.round(financeAmount * (bFin.prestec.openingFeePct / 100));
-    const capitaliaOpeningFee = 0;
+    const moneyTreesOpeningFee = 0;
 
     const years = financeTermMonths / 12;
     const bankInsuranceTotal = Math.round(bFin.prestec.linkedInsuranceAnnual * years);
-    const capitaliaInsuranceTotal = Math.round(160 * years);
+    const moneyTreesInsuranceTotal = Math.round(160 * years);
 
     const bankTotalCost =
       bankMonthlyQuote * financeTermMonths + bankOpeningFee + bankInsuranceTotal;
-    const capitaliaTotalCost =
-      capitaliaMonthlyQuote * financeTermMonths + capitaliaOpeningFee + capitaliaInsuranceTotal;
+    const moneyTreesTotalCost =
+      moneyTreesMonthlyQuote * financeTermMonths + moneyTreesOpeningFee + moneyTreesInsuranceTotal;
 
-    const totalFinancingSavings = Math.max(0, bankTotalCost - capitaliaTotalCost);
+    const totalFinancingSavings = Math.max(0, bankTotalCost - moneyTreesTotalCost);
 
     const bankLeasingRate = bFin.lising.interestRate / 100 / 12;
     const bankLeasingMonthly = Math.round(
       (financeAmount * bankLeasingRate) /
         (1 - Math.pow(1 + bankLeasingRate, -financeTermMonths))
     );
-    const capitaliaLeasingMonthly = Math.round(
+    const moneyTreesLeasingMonthly = Math.round(
       (financeAmount * (4.5 / 100 / 12)) /
         (1 - Math.pow(1 + 4.5 / 100 / 12, -financeTermMonths))
     );
 
     const factor = financeAmount / 20000;
     const bankRentingMonthly = Math.round(bFin.renting.monthlyBasePer20k * factor);
-    const capitaliaRentingMonthly = Math.round(bankRentingMonthly * 0.84);
+    const moneyTreesRentingMonthly = Math.round(bankRentingMonthly * 0.84);
 
     return {
       bankMonthlyQuote,
-      capitaliaMonthlyQuote,
+      moneyTreesMonthlyQuote,
       bankOpeningFee,
       bankInsuranceTotal,
-      capitaliaInsuranceTotal,
+      moneyTreesInsuranceTotal,
       bankTotalCost,
-      capitaliaTotalCost,
+      moneyTreesTotalCost,
       totalFinancingSavings,
       bankLeasingMonthly,
-      capitaliaLeasingMonthly,
+      moneyTreesLeasingMonthly,
       bankRentingMonthly,
-      capitaliaRentingMonthly,
+      moneyTreesRentingMonthly,
     };
   }, [selectedBank, financeAmount, financeTermMonths]);
+
+  const activeFinancingTitle =
+    t.finCards.find((c) => c.id === financingType)?.title || financingType.toUpperCase();
 
   return (
     <section
       id="comparador-bancs"
-      className="border-b border-[#A682FF]/20 bg-[#F8F7FA] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#A682FF]/20 dark:bg-[#181526]"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#2E1065] dark:bg-[#0F0626]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl">
-          <div className="border-l-2 border-[#A682FF] pl-3 text-xs font-semibold text-[#5E38C8] uppercase tracking-wider dark:text-[#A682FF]">
-            Auditoria Bancària Independent · Inversions &amp; Finançament
+          <div className="border-l-2 border-[#2E1065] pl-3 text-xs font-semibold text-[#2E1065] uppercase tracking-wider dark:border-[#2563EB] dark:text-[#93C5FD]">
+            {t.eyebrow}
           </div>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
-            Comparador dels Grans Bancs Espanyols enfront de Capitalia
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl dark:text-white [text-wrap:balance]">
+            {t.title}
           </h2>
-          <p className="mt-3 text-base text-[#554E6E] dark:text-[#CFC9DE] leading-relaxed">
-            Analitza amb criteri independent com gestionen el teu patrimoni o el teu crèdit{' '}
-            <strong className="text-[#231F33] dark:text-white">CaixaBank, Santander, BBVA, Sabadell i Bankinter</strong>. Descobreix comissions
-            ocultes, sobrecostos d'assegurances vinculades i per què la independència salva desenes de
-            milers d’euros.
+          <p className="mt-3 text-base text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+            {t.subtitleBefore}
+            <strong className="text-[#0F172A] dark:text-white">CaixaBank, Santander, BBVA, Sabadell &amp; Bankinter</strong>
+            {t.subtitleAfter}
           </p>
         </div>
 
         {/* Clean underline Mode Tabs */}
-        <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-6 border-b border-[#A682FF]/20 dark:border-[#A682FF]/20">
+        <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-6 border-b border-[#E2E8F0] dark:border-[#2E1065]">
           <button
             type="button"
             onClick={() => setActiveTab('inversions')}
             className={`border-b-2 pb-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'inversions'
-                ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
             }`}
           >
-            1. Fons d’Inversió &amp; Comissions Ocultes
+            {t.tabInvestments}
           </button>
 
           <button
@@ -361,11 +369,11 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
             onClick={() => setActiveTab('financament')}
             className={`border-b-2 pb-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'financament'
-                ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                : 'border-transparent text-[#645E7B] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
             }`}
           >
-            2. Finançament: Préstec, Lísing &amp; Rènting
+            {t.tabFinancing}
           </button>
         </div>
 
@@ -380,8 +388,8 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                 onClick={() => setSelectedBankId(b.id)}
                 className={`rounded border px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#A682FF] bg-[#A682FF] text-[#181526] hover:bg-[#936BFF] dark:border-[#A682FF] dark:bg-[#A682FF] dark:text-[#181526]'
-                    : 'border-[#A682FF]/25 bg-white text-[#231F33] hover:border-[#A682FF] dark:border-[#A682FF]/25 dark:bg-[#221E33] dark:text-[#CFC9DE]'
+                    ? 'border-[#2E1065] bg-[#2E1065] text-white hover:bg-[#1E0A45] dark:border-[#2563EB] dark:bg-[#2E1065] dark:text-white'
+                    : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#2E1065] dark:border-[#2E1065] dark:bg-[#1E0A45] dark:text-[#CBD5E1] dark:hover:border-[#2563EB]'
                 }`}
               >
                 {b.name}
@@ -395,52 +403,52 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left 7 cols */}
             <div className="space-y-6 lg:col-span-7">
-              <div className="rounded-md border border-[#A682FF]/20 bg-white p-4 sm:p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#A682FF]/15 dark:border-[#A682FF]/20">
+              <div className="rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 dark:border-[#2E1065] dark:bg-[#1E0A45]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-[#2E1065]">
                   <div>
-                    <span className="text-[10px] font-bold text-[#5E38C8] uppercase tracking-wider dark:text-[#A682FF]">
-                      Entitat Auditada
+                    <span className="text-[10px] font-bold text-[#2563EB] uppercase tracking-wider dark:text-[#93C5FD]">
+                      {t.auditedEntity}
                     </span>
-                    <h3 className="text-lg sm:text-xl font-bold text-[#231F33] dark:text-white">
-                      {selectedBank.name} vs. Capitalia Assessors
+                    <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white">
+                      {selectedBank.name} {t.vsLabel}
                     </h3>
                   </div>
-                  <div className="rounded border border-[#E08D79]/40 bg-[#E08D79]/10 px-3 py-1 text-xs font-bold text-[#B86350] dark:bg-[#E08D79]/15 dark:text-[#E08D79]">
-                    Comissions Fons: {selectedBank.avgFundFee}% / any
+                  <div className="rounded border border-[#7C3AED]/30 bg-[#7C3AED]/10 px-3 py-1 text-xs font-display font-bold text-[#7C3AED] dark:bg-[#7C3AED]/20 dark:text-[#A78BFA]">
+                    {t.fundFeesLabel} {selectedBank.avgFundFee}% {t.perYear}
                   </div>
                 </div>
 
-                <div className="mt-4 divide-y divide-[#A682FF]/15 dark:divide-[#A682FF]/15 text-xs">
+                <div className="mt-4 divide-y divide-[#E2E8F0] dark:divide-[#2E1065] text-xs">
                   <div className="py-2.5">
-                    <strong className="text-[#231F33] dark:text-white">Conflicte d'Interès:</strong>{' '}
-                    <span className="text-[#554E6E] dark:text-[#CFC9DE]">
-                      {selectedBank.architecture}
+                    <strong className="text-[#0F172A] dark:text-white">{t.conflictLabel}</strong>{' '}
+                    <span className="text-[#475569] dark:text-[#CBD5E1]">
+                      {localizedBank.architecture}
                     </span>
                   </div>
 
                   <div className="py-2.5">
-                    <strong className="text-[#231F33] dark:text-white">Custòdia i Manteniment:</strong>{' '}
-                    <span className="text-[#554E6E] dark:text-[#CFC9DE]">
-                      {selectedBank.custodyFee}
+                    <strong className="text-[#0F172A] dark:text-white">{t.custodyLabel}</strong>{' '}
+                    <span className="text-[#475569] dark:text-[#CBD5E1]">
+                      {localizedBank.custodyFee}
                     </span>
                   </div>
 
                   <div className="pt-2.5">
-                    <strong className="text-[#231F33] dark:text-white">Condicions de Vinculació:</strong>{' '}
-                    <span className="text-[#554E6E] dark:text-[#CFC9DE]">
-                      {selectedBank.tiedConditions}
+                    <strong className="text-[#0F172A] dark:text-white">{t.conditionsLabel}</strong>{' '}
+                    <span className="text-[#475569] dark:text-[#CBD5E1]">
+                      {localizedBank.tiedConditions}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Sliders */}
-              <div className="rounded-md border border-[#A682FF]/20 bg-white p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33] space-y-5">
+              <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-[#2E1065] dark:bg-[#1E0A45] space-y-5">
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3] mb-2">
-                    <span>Capital Invertit o en Compte:</span>
-                    <span className="font-mono font-bold text-[#5E38C8] dark:text-[#A682FF] text-sm">
-                      {capital.toLocaleString('ca-ES')} €
+                  <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-2">
+                    <span>{t.capitalLabel}</span>
+                    <span className="font-display font-bold text-[#2563EB] dark:text-[#60A5FA] text-sm">
+                      {capital.toLocaleString(locale)} €
                     </span>
                   </div>
                   <input
@@ -450,20 +458,20 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     step="5000"
                     value={capital}
                     onChange={(e) => setCapital(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#5E38C8] dark:accent-[#A682FF] cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono mt-1">
-                    <span>10.000 €</span>
-                    <span>250.000 €</span>
-                    <span>500.000 €</span>
+                  <div className="flex justify-between text-[10px] text-[#475569] dark:text-[#CBD5E1]/70 font-display mt-1">
+                    <span>{(10000).toLocaleString(locale)} €</span>
+                    <span>{(250000).toLocaleString(locale)} €</span>
+                    <span>{(500000).toLocaleString(locale)} €</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3] mb-2">
-                    <span>Horitzó Temporal:</span>
-                    <span className="font-mono font-bold text-[#5E38C8] dark:text-[#A682FF] text-sm">
-                      {horizonYears} anys
+                  <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-2">
+                    <span>{t.horizonLabel}</span>
+                    <span className="font-display font-bold text-[#2563EB] dark:text-[#60A5FA] text-sm">
+                      {horizonYears} {t.yearsUnit}
                     </span>
                   </div>
                   <input
@@ -473,12 +481,12 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     step="1"
                     value={horizonYears}
                     onChange={(e) => setHorizonYears(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#5E38C8] dark:accent-[#A682FF] cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono mt-1">
-                    <span>5 anys</span>
-                    <span>15 anys</span>
-                    <span>30 anys</span>
+                  <div className="flex justify-between text-[10px] text-[#475569] dark:text-[#CBD5E1]/70 font-display mt-1">
+                    <span>5 {t.yearsUnit}</span>
+                    <span>15 {t.yearsUnit}</span>
+                    <span>30 {t.yearsUnit}</span>
                   </div>
                 </div>
               </div>
@@ -486,37 +494,35 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
 
             {/* Right 5 cols: Impact Box */}
             <div className="lg:col-span-5">
-              <div className="rounded-md border-t-4 border-[#A682FF] border border-[#A682FF]/35 bg-[#1F1C2E] p-6 text-white flex flex-col justify-between h-full">
+              <div className="rounded-md border-t-4 border-[#2563EB] border border-[#2563EB]/30 bg-[#2E1065] p-6 text-white flex flex-col justify-between h-full">
                 <div>
-                  <div className="text-xs font-bold text-[#A682FF] uppercase tracking-wider">
-                    Sobrecost Bancari Evitat
+                  <div className="text-xs font-bold text-[#93C5FD] uppercase tracking-wider">
+                    {t.savedBankFeeEyebrow}
                   </div>
 
                   <div className="mt-4">
-                    <div className="text-xs text-[#EAE6F3]/80">
-                      Diners perduts per comissions de {selectedBank.name}:
+                    <div className="text-xs text-[#F8FAFC]/85">
+                      {t.lostMoneyLabel(selectedBank.name)}
                     </div>
-                    <div className="text-3xl sm:text-4xl font-extrabold font-mono text-[#E08D79] mt-1 tabular-nums">
-                      -{comparisonResults.totalLostFees.toLocaleString('ca-ES')} €
+                    <div className="text-3xl sm:text-4xl font-bold font-display text-[#A78BFA] mt-1 tabular-nums">
+                      -{comparisonResults.totalLostFees.toLocaleString(locale)} €
                     </div>
-                    <p className="mt-2 text-xs text-[#EAE6F3]/80 leading-relaxed">
-                      Diferència acumulada a {horizonYears} anys degut a la comissió del{' '}
-                      {selectedBank.avgFundFee}% de {selectedBank.name} enfront del 0,35% total de classes
-                      institucionals a Capitalia.
+                    <p className="mt-2 text-xs text-[#E2E8F0] leading-relaxed">
+                      {t.impactDesc(horizonYears, selectedBank.avgFundFee, selectedBank.name)}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-5 border-t border-[#A682FF]/25 space-y-3">
+                  <div className="mt-6 pt-5 border-t border-white/15 space-y-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                      <span className="text-[#EAE6F3]/80">Capital Final amb {selectedBank.name}:</span>
-                      <span className="font-mono font-bold text-white">
-                        {comparisonResults.bankFinalCapital.toLocaleString('ca-ES')} €
+                      <span className="text-[#E2E8F0]">{t.finalCapBank(selectedBank.name)}</span>
+                      <span className="font-display font-bold text-white">
+                        {comparisonResults.bankFinalCapital.toLocaleString(locale)} €
                       </span>
                     </div>
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                      <span className="text-[#A682FF] font-bold">Capital Final amb Capitalia:</span>
-                      <span className="font-mono font-bold text-[#A682FF] text-sm">
-                        {comparisonResults.capitaliaFinalCapital.toLocaleString('ca-ES')} €
+                      <span className="text-[#93C5FD] font-bold">{t.finalCapMt}</span>
+                      <span className="font-display font-bold text-[#60A5FA] text-base">
+                        {comparisonResults.moneyTreesFinalCapital.toLocaleString(locale)} €
                       </span>
                     </div>
                   </div>
@@ -526,9 +532,9 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenBookingWithBank(selectedBank.name, capital)}
-                    className="w-full rounded bg-[#A682FF] py-3 text-center text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                    className="w-full rounded bg-[#7C3AED] py-3 text-center text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                   >
-                    Auditar la meva Cartera a {selectedBank.name}
+                    {t.auditCta(selectedBank.name)}
                   </button>
                 </div>
               </div>
@@ -539,28 +545,9 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
         {/* TAB 2: FINANÇAMENT */}
         {activeTab === 'financament' && (
           <div className="mt-8 space-y-8">
-            {/* Sub-selector: Préstec / Lísing / Rènting (no icon boxes) */}
+            {/* Sub-selector: Préstec / Lísing / Rènting */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {[
-                {
-                  id: 'prestec' as FinancingType,
-                  code: '01',
-                  title: 'Préstec Personal & Negocis',
-                  desc: 'Finançament directe amb quota d’amortització mensual (TIN/TAE).',
-                },
-                {
-                  id: 'lising' as FinancingType,
-                  code: '02',
-                  title: 'Lísing Financer (Leasing)',
-                  desc: 'Arrendament amb opció de compra final i avantatges d’amortització accelerada (art. 106 LIS).',
-                },
-                {
-                  id: 'renting' as FinancingType,
-                  code: '03',
-                  title: 'Rènting Operatiu (Tot Inclòs)',
-                  desc: 'Quota mensual amb manteniment, assegurança i ITV inclosa. Despesa 100% deduïble.',
-                },
-              ].map((item) => {
+              {t.finCards.map((item) => {
                 const isSelected = financingType === item.id;
                 return (
                   <button
@@ -569,19 +556,19 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     onClick={() => setFinancingType(item.id)}
                     className={`rounded-md border p-4 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-t-2 border-t-[#A682FF] border-[#A682FF]/45 bg-white dark:bg-[#221E33]'
-                        : 'border-[#A682FF]/20 bg-white/70 hover:border-[#A682FF] dark:border-[#A682FF]/20 dark:bg-[#221E33]/70'
+                        ? 'border-t-2 border-t-[#2E1065] border-[#2E1065]/45 bg-white dark:border-t-[#2563EB] dark:border-[#2563EB]/45 dark:bg-[#1E0A45]'
+                        : 'border-[#E2E8F0] bg-white/80 hover:border-[#2E1065] dark:border-[#2E1065] dark:bg-[#1E0A45]/70 dark:hover:border-[#2563EB]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#231F33] dark:text-white">
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-white">
                         {item.title}
                       </span>
-                      <span className={`font-mono text-[11px] font-bold ${isSelected ? 'text-[#5E38C8] dark:text-[#A682FF]' : 'text-[#645E7B] dark:text-[#A682FF]'}`}>
+                      <span className={`font-display text-[11px] font-bold ${isSelected ? 'text-[#7C3AED] dark:text-[#60A5FA]' : 'text-[#475569] dark:text-[#93C5FD]'}`}>
                         {item.code}
                       </span>
                     </div>
-                    <p className="mt-2 text-[11px] text-[#554E6E] dark:text-[#CFC9DE] leading-relaxed">
+                    <p className="mt-2 text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                       {item.desc}
                     </p>
                   </button>
@@ -590,13 +577,13 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
             </div>
 
             {/* Sliders */}
-            <div className="rounded-md border border-[#A682FF]/20 bg-white p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33]">
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-[#2E1065] dark:bg-[#1E0A45]">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3] mb-2">
-                    <span>Import de l'Operació a Finançar:</span>
-                    <span className="font-mono font-bold text-[#5E38C8] dark:text-[#A682FF] text-sm">
-                      {financeAmount.toLocaleString('ca-ES')} €
+                  <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-2">
+                    <span>{t.finAmountLabel}</span>
+                    <span className="font-display font-bold text-[#2563EB] dark:text-[#60A5FA] text-sm">
+                      {financeAmount.toLocaleString(locale)} €
                     </span>
                   </div>
                   <input
@@ -606,20 +593,20 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     step="2500"
                     value={financeAmount}
                     onChange={(e) => setFinanceAmount(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#5E38C8] dark:accent-[#A682FF] cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono mt-1">
-                    <span>5.000 €</span>
-                    <span>75.000 €</span>
-                    <span>150.000 €</span>
+                  <div className="flex justify-between text-[10px] text-[#475569] dark:text-[#CBD5E1]/70 font-display mt-1">
+                    <span>{(5000).toLocaleString(locale)} €</span>
+                    <span>{(75000).toLocaleString(locale)} €</span>
+                    <span>{(150000).toLocaleString(locale)} €</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3] mb-2">
-                    <span>Termini de Retorn:</span>
-                    <span className="font-mono font-bold text-[#5E38C8] dark:text-[#A682FF] text-sm">
-                      {financeTermMonths} mesos ({Math.round(financeTermMonths / 12)} anys)
+                  <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-2">
+                    <span>{t.finTermLabel}</span>
+                    <span className="font-display font-bold text-[#2563EB] dark:text-[#60A5FA] text-sm">
+                      {financeTermMonths} {t.monthsUnit} ({Math.round(financeTermMonths / 12)} {t.yearsUnit})
                     </span>
                   </div>
                   <input
@@ -629,12 +616,12 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     step="12"
                     value={financeTermMonths}
                     onChange={(e) => setFinanceTermMonths(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#5E38C8] dark:accent-[#A682FF] cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#645E7B] dark:text-[#CFC9DE]/60 font-mono mt-1">
-                    <span>24 mesos (2 anys)</span>
-                    <span>48 mesos (4 anys)</span>
-                    <span>84 mesos (7 anys)</span>
+                  <div className="flex justify-between text-[10px] text-[#475569] dark:text-[#CBD5E1]/70 font-display mt-1">
+                    <span>24 {t.monthsUnit} (2 {t.yearsUnit})</span>
+                    <span>48 {t.monthsUnit} (4 {t.yearsUnit})</span>
+                    <span>84 {t.monthsUnit} (7 {t.yearsUnit})</span>
                   </div>
                 </div>
               </div>
@@ -643,170 +630,172 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
             {/* Comparison Cards */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
               {/* Bank Commercial Offer */}
-              <div className="rounded-md border border-[#A682FF]/20 bg-white p-4 sm:p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33] lg:col-span-6 flex flex-col justify-between">
+              <div className="rounded-md border border-[#E2E8F0] bg-white p-4 sm:p-6 dark:border-[#2E1065] dark:bg-[#1E0A45] lg:col-span-6 flex flex-col justify-between">
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#A682FF]/15 dark:border-[#A682FF]/20">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0] dark:border-[#2E1065]">
                     <div>
-                      <span className="text-[10px] font-bold text-[#5E38C8] uppercase tracking-wider dark:text-[#A682FF]">
-                        Entitat Bancària Tradicional
+                      <span className="text-[10px] font-bold text-[#475569] uppercase tracking-wider dark:text-[#CBD5E1]">
+                        {t.tradBankLabel}
                       </span>
-                      <h4 className="text-lg sm:text-xl font-bold text-[#231F33] dark:text-white">
+                      <h4 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white">
                         {selectedBank.name}
                       </h4>
                     </div>
-                    <span className="rounded bg-[#E08D79]/15 px-2.5 py-1 text-xs font-bold text-[#B86350] dark:bg-[#E08D79]/20 dark:text-[#E08D79]">
-                      Amb Vinculacions
+                    <span className="rounded bg-[#7C3AED]/10 px-2.5 py-1 text-xs font-bold text-[#7C3AED] dark:bg-[#7C3AED]/20 dark:text-[#A78BFA]">
+                      {t.withTiesBadge}
                     </span>
                   </div>
 
                   {financingType === 'prestec' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Tipus d'interès (TIN):</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white">
-                          {selectedBank.financing.prestec.tin}% (TAE {selectedBank.financing.prestec.tae}%)
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.tinLabel}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white">
+                          {selectedBank.financing.prestec.tin}% ({t.taeWord} {selectedBank.financing.prestec.tae}%)
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Quota mensual estimada:</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white text-sm">
-                          {financingResults.bankMonthlyQuote.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.estMonthly}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white text-sm">
+                          {financingResults.bankMonthlyQuote.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Comissió d'obertura ({selectedBank.financing.prestec.openingFeePct}%):</span>
-                        <span className="font-mono text-[#B86350] dark:text-[#E08D79] font-bold">
-                          +{financingResults.bankOpeningFee.toLocaleString('ca-ES')} €
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">
+                          {t.openingFeeLabel(selectedBank.financing.prestec.openingFeePct)}
+                        </span>
+                        <span className="font-display text-[#7C3AED] dark:text-[#A78BFA] font-bold">
+                          +{financingResults.bankOpeningFee.toLocaleString(locale)} €
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Sobrecost assegurances vinculades:</span>
-                        <span className="font-mono text-[#B86350] dark:text-[#E08D79] font-bold">
-                          ~{financingResults.bankInsuranceTotal.toLocaleString('ca-ES')} €
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.insuranceCostLabel}</span>
+                        <span className="font-display text-[#7C3AED] dark:text-[#A78BFA] font-bold">
+                          ~{financingResults.bankInsuranceTotal.toLocaleString(locale)} €
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#554E6E] dark:text-[#CFC9DE] pt-2 leading-relaxed">
-                        <strong>Nota sobre Vinculacions:</strong> {selectedBank.financing.prestec.conditions}
+                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] pt-2 leading-relaxed">
+                        <strong>{t.tiesNoteLabel}</strong> {localizedBank.prestecCond}
                       </p>
                     </div>
                   )}
 
                   {financingType === 'lising' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Tipus d'interès Lísing:</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white">
-                          {selectedBank.financing.lising.interestRate}% anual
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.leasingRateLabel}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white">
+                          {selectedBank.financing.lising.interestRate}% {t.annualWord}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Quota financera mensual:</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white text-sm">
-                          {financingResults.bankLeasingMonthly.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.monthlyLeasingQuote}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white text-sm">
+                          {financingResults.bankLeasingMonthly.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Opció de compra final (valor residual):</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white">
-                          {selectedBank.financing.lising.residualValuePct}% del valor
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.residualOptLabel}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white">
+                          {selectedBank.financing.lising.residualValuePct}% {t.ofValue}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Comissió d'estudi bancari:</span>
-                        <span className="font-mono text-[#B86350] dark:text-[#E08D79] font-bold">
-                          {selectedBank.financing.lising.studyFeePct}% de l'import
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.studyFeeLabel}</span>
+                        <span className="font-display text-[#7C3AED] dark:text-[#A78BFA] font-bold">
+                          {selectedBank.financing.lising.studyFeePct}% {t.ofAmount}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#554E6E] dark:text-[#CFC9DE] pt-2 leading-relaxed">
-                        <strong>Règim Lísing:</strong> {selectedBank.financing.lising.fiscalNote}
+                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] pt-2 leading-relaxed">
+                        <strong>{t.leasingRegimeLabel}</strong> {localizedBank.lisingFiscal}
                       </p>
                     </div>
                   )}
 
                   {financingType === 'renting' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Quota mensual Rènting tot inclòs:</span>
-                        <span className="font-mono font-bold text-[#231F33] dark:text-white text-sm">
-                          {financingResults.bankRentingMonthly.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.rentingQuoteLabel}</span>
+                        <span className="font-display font-bold text-[#0F172A] dark:text-white text-sm">
+                          {financingResults.bankRentingMonthly.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Operadora col·laboradora:</span>
-                        <span className="font-mono text-[#231F33] dark:text-white">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.operatorLabel}</span>
+                        <span className="font-medium text-[#0F172A] dark:text-white">
                           {selectedBank.financing.renting.partner}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/15 dark:border-[#A682FF]/15">
-                        <span className="text-[#554E6E] dark:text-[#CFC9DE]">Penalització km excedent:</span>
-                        <span className="font-mono text-[#B86350] dark:text-[#E08D79] font-bold">
-                          {selectedBank.financing.renting.excessPenalty}
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#E2E8F0] dark:border-[#2E1065]">
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">{t.excessPenaltyLabel}</span>
+                        <span className="font-display text-[#7C3AED] dark:text-[#A78BFA] font-bold">
+                          {localizedBank.rentingPenalty}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#554E6E] dark:text-[#CFC9DE] pt-2 leading-relaxed">
-                        <strong>Serveis inclosos:</strong> {selectedBank.financing.renting.allInclusiveServices}
+                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] pt-2 leading-relaxed">
+                        <strong>{t.includedServicesLabel}</strong> {localizedBank.rentingServ}
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[#A682FF]/15 dark:border-[#A682FF]/15 text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/70">
-                  Calculat amb les tarifes estàndard publicades per a particulars i autònoms.
+                <div className="mt-6 pt-4 border-t border-[#E2E8F0] dark:border-[#2E1065] text-[11px] text-[#475569] dark:text-[#CBD5E1]/80">
+                  {t.standardRatesFoot}
                 </div>
               </div>
 
-              {/* Capitalia Independent Mediation Card */}
-              <div className="rounded-md border-t-4 border-[#A682FF] border border-[#A682FF]/35 bg-[#1F1C2E] p-4 sm:p-6 text-white lg:col-span-6 flex flex-col justify-between">
+              {/* MoneyTrees Independent Mediation Card */}
+              <div className="rounded-md border-t-4 border-[#2563EB] border border-[#2563EB]/30 bg-[#2E1065] p-4 sm:p-6 text-white lg:col-span-6 flex flex-col justify-between">
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#A682FF]/25">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15">
                     <div>
-                      <span className="text-[10px] font-bold text-[#A682FF] uppercase tracking-wider">
-                        Mediació Independent Capitalia
+                      <span className="text-[10px] font-bold text-[#93C5FD] uppercase tracking-wider">
+                        {t.mtMediation}
                       </span>
-                      <h4 className="text-lg sm:text-xl font-bold text-white font-serif">
-                        Sense Vinculacions Comercials
+                      <h4 className="text-lg sm:text-xl font-bold text-white">
+                        {t.noTiesTitle}
                       </h4>
                     </div>
-                    <span className="rounded bg-[#A682FF] px-2.5 py-1 text-xs font-extrabold text-[#181526]">
-                      0% Comissió Obertura
+                    <span className="rounded bg-[#1E0A45] border border-[#2563EB]/45 px-2.5 py-1 text-xs font-display font-bold text-[#60A5FA]">
+                      {t.zeroOpeningBadge}
                     </span>
                   </div>
 
                   {financingType === 'prestec' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Tipus d'interès negociat (TIN):</span>
-                        <span className="font-mono font-bold text-[#A682FF]">
-                          4.85% (TAE 5.15%)
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.negotiatedTin}</span>
+                        <span className="font-display font-bold text-[#93C5FD]">
+                          4.85% ({t.taeWord} 5.15%)
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Quota mensual estimada:</span>
-                        <span className="font-mono font-bold text-[#A682FF] text-sm">
-                          {financingResults.capitaliaMonthlyQuote.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.estMonthly}</span>
+                        <span className="font-display font-bold text-[#93C5FD] text-sm">
+                          {financingResults.moneyTreesMonthlyQuote.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Comissió d'obertura:</span>
-                        <span className="font-mono text-[#A682FF] font-bold">
-                          0 € (Gratuïta)
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.studyFeeZero}</span>
+                        <span className="font-display text-[#93C5FD] font-bold">
+                          {t.freeFee}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Assegurança a mercat lliure:</span>
-                        <span className="font-mono text-[#A682FF] font-bold">
-                          ~{financingResults.capitaliaInsuranceTotal.toLocaleString('ca-ES')} € (Estalvi de 50%)
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.openMarketIns}</span>
+                        <span className="font-display text-[#93C5FD] font-bold">
+                          ~{financingResults.moneyTreesInsuranceTotal.toLocaleString(locale)} € {t.save50}
                         </span>
                       </div>
-                      <div className="rounded border border-[#A682FF]/30 bg-[#171423] p-3 mt-3">
-                        <div className="text-[11px] font-bold text-[#A682FF]">
-                          Estalvi Total en el Préstec:
+                      <div className="rounded border border-[#2563EB]/35 bg-[#1E0A45] p-3 mt-3">
+                        <div className="text-[11px] font-bold text-[#60A5FA]">
+                          {t.totalLoanSavings}
                         </div>
-                        <div className="text-2xl font-bold font-mono text-white mt-0.5">
-                          +{financingResults.totalFinancingSavings.toLocaleString('ca-ES')} €
+                        <div className="text-2xl font-bold font-display text-white mt-0.5">
+                          +{financingResults.totalFinancingSavings.toLocaleString(locale)} €
                         </div>
-                        <div className="text-[10px] text-[#EAE6F3]/80 mt-1">
-                          Calculat entre la menor quota, 0% obertura i llibertat de contractar assegurances al mercat general.
+                        <div className="text-[10px] text-[#E2E8F0] mt-1">
+                          {t.loanSavingsDesc}
                         </div>
                       </div>
                     </div>
@@ -814,30 +803,30 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
 
                   {financingType === 'lising' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Tipus Lísing Institucional:</span>
-                        <span className="font-mono font-bold text-[#A682FF]">
-                          4.50% anual
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.instLeasingRate}</span>
+                        <span className="font-display font-bold text-[#93C5FD]">
+                          4.50% {t.annualWord}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Quota mensual neta:</span>
-                        <span className="font-mono font-bold text-[#A682FF] text-sm">
-                          {financingResults.capitaliaLeasingMonthly.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.netMonthly}</span>
+                        <span className="font-display font-bold text-[#93C5FD] text-sm">
+                          {financingResults.moneyTreesLeasingMonthly.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Comissió d'estudi:</span>
-                        <span className="font-mono text-[#A682FF] font-bold">
-                          0 € (Sense despeses ocultes)
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.studyFeeZero}</span>
+                        <span className="font-display text-[#93C5FD] font-bold">
+                          {t.noHiddenFees}
                         </span>
                       </div>
-                      <div className="rounded border border-[#A682FF]/30 bg-[#171423] p-3 mt-3">
-                        <div className="text-[11px] font-bold text-[#A682FF]">
-                          Avantatge Fiscal d'Alta Eficiència:
+                      <div className="rounded border border-[#2563EB]/35 bg-[#1E0A45] p-3 mt-3">
+                        <div className="text-[11px] font-bold text-[#60A5FA]">
+                          {t.leasingFiscalTitle}
                         </div>
-                        <p className="text-[10px] text-[#EAE6F3]/85 mt-1 leading-relaxed">
-                          Optimitza la quota recuperant l'IVA suportat a cada factura mensual i aprofita l'amortització accelerada triple per reduir la quota de l'Impost sobre Societats o IRPF.
+                        <p className="text-[10px] text-[#E2E8F0] mt-1 leading-relaxed">
+                          {t.leasingFiscalDesc}
                         </p>
                       </div>
                     </div>
@@ -845,24 +834,24 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
 
                   {financingType === 'renting' && (
                     <div className="mt-4 space-y-3 text-xs">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Quota Rènting Multimarca Directa:</span>
-                        <span className="font-mono font-bold text-[#A682FF] text-sm">
-                          {financingResults.capitaliaRentingMonthly.toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.directRentingQuote}</span>
+                        <span className="font-display font-bold text-[#93C5FD] text-sm">
+                          {financingResults.moneyTreesRentingMonthly.toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#A682FF]/20">
-                        <span className="text-[#EAE6F3]/85">Diferencial mensual enfront de {selectedBank.name}:</span>
-                        <span className="font-mono text-[#A682FF] font-bold">
-                          -{(financingResults.bankRentingMonthly - financingResults.capitaliaRentingMonthly).toLocaleString('ca-ES')} € / mes
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-white/15">
+                        <span className="text-[#E2E8F0]">{t.monthlyDiffVs(selectedBank.name)}</span>
+                        <span className="font-display text-[#93C5FD] font-bold">
+                          -{(financingResults.bankRentingMonthly - financingResults.moneyTreesRentingMonthly).toLocaleString(locale)} {t.perMonth}
                         </span>
                       </div>
-                      <div className="rounded border border-[#A682FF]/30 bg-[#171423] p-3 mt-3">
-                        <div className="text-[11px] font-bold text-[#A682FF]">
-                          100% Deduïble &amp; Sense Sorpreses:
+                      <div className="rounded border border-[#2563EB]/35 bg-[#1E0A45] p-3 mt-3">
+                        <div className="text-[11px] font-bold text-[#60A5FA]">
+                          {t.deductibleTitle}
                         </div>
-                        <p className="text-[10px] text-[#EAE6F3]/85 mt-1 leading-relaxed">
-                          Negociem directament amb les principals operadores internacionals sense les comissions d'intermediació que afegeix l'oficina bancària comercial.
+                        <p className="text-[10px] text-[#E2E8F0] mt-1 leading-relaxed">
+                          {t.deductibleDesc}
                         </p>
                       </div>
                     </div>
@@ -874,13 +863,13 @@ export const SpanishBanksComparator: React.FC<SpanishBanksComparatorProps> = ({
                     type="button"
                     onClick={() =>
                       onOpenBookingWithBank(
-                        `Estudi de Finançament (${financingType.toUpperCase()}) enfront de ${selectedBank.name}`,
+                        t.finStudyBookingPrefix(activeFinancingTitle, selectedBank.name),
                         financeAmount
                       )
                     }
-                    className="w-full rounded bg-[#A682FF] py-3 text-center text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                    className="w-full rounded bg-[#7C3AED] py-3 text-center text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
                   >
-                    Sol·licitar Estudi de Finançament Independent
+                    {t.requestFinStudy}
                   </button>
                 </div>
               </div>

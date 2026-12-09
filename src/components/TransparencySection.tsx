@@ -1,112 +1,95 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { SERVICES_TRANSLATIONS } from '../i18n/translationsServices.ts';
 
 interface TransparencySectionProps {
   onOpenBooking: (servicePreselect?: string) => void;
 }
 
 export const TransparencySection: React.FC<TransparencySectionProps> = ({ onOpenBooking }) => {
+  const { language } = useLanguage();
+  const t = SERVICES_TRANSLATIONS[language].transparency;
+
   return (
     <section
       id="transparencia"
-      className="border-b border-[#A682FF]/20 bg-[#F8F7FA] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#A682FF]/20 dark:bg-[#181526]"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#2E1065] dark:bg-[#0F0626]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <div className="border-l-2 border-[#A682FF] pl-3 text-xs font-semibold tracking-wider text-[#5E38C8] uppercase dark:text-[#A682FF]">
-            Transparència Total · Model Fee-Only
+          <div className="border-l-2 border-[#2563EB] dark:border-[#60A5FA] pl-3 text-xs font-semibold tracking-wider text-[#2E1065] uppercase dark:text-[#93C5FD]">
+            {t.eyebrow}
           </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl lg:text-4xl dark:text-[#F5F2F8] [text-wrap:balance]">
-            Per què la banca comercial no és independent?
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl dark:text-[#F8FAFC] [text-wrap:balance]">
+            {t.title}
           </h2>
-          <p className="mt-3 text-base text-[#554E6E] dark:text-[#CFC9DE]">
-            La majoria de les entitats bancàries no et cobren formalment per "assessorar-te"
-            perquè es queden comissions ocultes dels productes que et venen. A Capitalia treballem
-            únicament i exclusivament per a tu.
+          <p className="mt-3 text-base text-[#475569] dark:text-[#CBD5E1]">
+            {t.subtitle}
           </p>
         </div>
 
         {/* Comparison Table */}
-        <div className="mt-10 overflow-x-auto rounded-md border border-[#A682FF]/25 bg-white dark:border-[#A682FF]/20 dark:bg-[#221E33]">
+        <div className="mt-10 overflow-x-auto rounded-md border border-[#E2E8F0] bg-white dark:border-[#2E1065] dark:bg-[#1E0A45]">
           <table className="w-full min-w-[540px] text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-[#A682FF]/20 bg-[#F3EFF8] dark:border-[#A682FF]/20 dark:bg-[#2D2842]">
-                <th className="p-3.5 sm:p-5 font-bold text-[#231F33] dark:text-white">Criteri d'Avaluació</th>
-                <th className="p-3.5 sm:p-5 font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                  Capitalia Assessors (Independent)
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] dark:border-[#2E1065] dark:bg-[#0F0626]">
+                <th className="p-3.5 sm:p-5 font-bold text-[#0F172A] dark:text-white">{t.tableHeaders[0]}</th>
+                <th className="p-3.5 sm:p-5 font-bold text-[#2563EB] dark:text-[#93C5FD]">
+                  {t.tableHeaders[1]}
                 </th>
-                <th className="p-3.5 sm:p-5 font-bold text-[#645E7B] dark:text-[#CFC9DE]">
-                  Banca Comercial Tradicional
+                <th className="p-3.5 sm:p-5 font-bold text-[#475569] dark:text-[#CBD5E1]">
+                  {t.tableHeaders[2]}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#A682FF]/15 dark:divide-[#A682FF]/15">
-              <tr>
-                <td className="p-3.5 sm:p-5 font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                  Model de Remuneració
-                </td>
-                <td className="p-3.5 sm:p-5 text-[#5E38C8] dark:text-[#A682FF] font-semibold">
-                  <div className="flex items-start gap-2">
-                    <Check className="h-4 w-4 shrink-0 text-[#5E38C8] dark:text-[#A682FF] mt-0.5" />
-                    <span>Només honoraris pactats de forma transparent amb el client</span>
-                  </div>
-                </td>
-                <td className="p-3.5 sm:p-5 text-[#645E7B] dark:text-[#CFC9DE]">
-                  <div className="flex items-start gap-2">
-                    <X className="h-4 w-4 shrink-0 text-[#E08D79] mt-0.5" />
-                    <span>Comissions de venda i retrocessions ocultes de gestores</span>
-                  </div>
-                </td>
-              </tr>
-
-              <tr>
-                <td className="p-5 font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                  Catàleg de Fons i Productes
-                </td>
-                <td className="p-5 text-[#231F33] dark:text-[#EAE6F3]">
-                  <span className="font-bold text-[#B86350] dark:text-[#E08D79]">Arquitectura 100% oberta:</span>{' '}
-                  Qualsevol fons internacional (Vanguard, iShares, Amundi), ETF o deute públic.
-                </td>
-                <td className="p-5 text-[#645E7B] dark:text-[#CFC9DE]">
-                  Fons propis de la gestora del banc o acords comercials de distribució.
-                </td>
-              </tr>
-
-              <tr>
-                <td className="p-5 font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                  Cost dels Fons (TER mitjà)
-                </td>
-                <td className="p-5 font-mono font-bold text-[#5E38C8] dark:text-[#A682FF]">
-                  0,07% a 0,25% anual (Classes netes institucionals)
-                </td>
-                <td className="p-5 text-[#645E7B] dark:text-[#CFC9DE] font-mono">
-                  1,60% a 2,30% anual (Classes retail comercials)
-                </td>
-              </tr>
-
-              <tr>
-                <td className="p-5 font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                  Custòdia dels teus Diners
-                </td>
-                <td className="p-5 text-[#231F33] dark:text-[#EAE6F3]">
-                  Els teus diners romanen al teu banc habitual o custodi al teu nom.
-                </td>
-                <td className="p-5 text-[#645E7B] dark:text-[#CFC9DE]">
-                  Captius als comptes de la pròpia entitat financera.
-                </td>
-              </tr>
-
-              <tr>
-                <td className="p-5 font-semibold text-[#231F33] dark:text-[#EAE6F3]">
-                  Compromís d’Independència
-                </td>
-                <td className="p-5 text-[#231F33] dark:text-[#EAE6F3]">
-                  Obligació contractual de vetllar exclusivament pels interessos del client.
-                </td>
-                <td className="p-5 text-[#645E7B] dark:text-[#CFC9DE]">
-                  Objectius comercials periòdics de col·locació de producte de l’oficina.
-                </td>
-              </tr>
+            <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#2E1065]">
+              {t.rows.map((row, idx) => (
+                <tr key={idx}>
+                  <td className="p-3.5 sm:p-5 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {row.criteria}
+                  </td>
+                  {idx === 0 ? (
+                    <>
+                      <td className="p-3.5 sm:p-5 text-[#2E1065] dark:text-[#93C5FD] font-semibold">
+                        <div className="flex items-start gap-2">
+                          <Check className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA] mt-0.5" />
+                          <span>{row.mt}</span>
+                        </div>
+                      </td>
+                      <td className="p-3.5 sm:p-5 text-[#475569] dark:text-[#CBD5E1]">
+                        <div className="flex items-start gap-2">
+                          <X className="h-4 w-4 shrink-0 text-[#7C3AED] dark:text-[#A78BFA] mt-0.5" />
+                          <span>{row.bank}</span>
+                        </div>
+                      </td>
+                    </>
+                  ) : idx === 2 ? (
+                    <>
+                      <td className="p-3.5 sm:p-5 font-display font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                        {row.mt}
+                      </td>
+                      <td className="p-3.5 sm:p-5 text-[#475569] dark:text-[#CBD5E1] font-display">
+                        {row.bank}
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="p-3.5 sm:p-5 text-[#0F172A] dark:text-[#F8FAFC]">
+                        {row.mtHighlight && (
+                          <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                            {row.mtHighlight}{' '}
+                          </span>
+                        )}
+                        {row.mt}
+                      </td>
+                      <td className="p-3.5 sm:p-5 text-[#475569] dark:text-[#CBD5E1]">
+                        {row.bank}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -114,124 +97,102 @@ export const TransparencySection: React.FC<TransparencySectionProps> = ({ onOpen
         {/* Pricing Cards */}
         <div className="mt-14">
           <div className="text-center max-w-xl mx-auto">
-            <h3 className="text-xl font-bold text-[#231F33] dark:text-white">
-              Estructura d’Honoraris Clara i Sense Sorpreses
+            <h3 className="text-xl font-bold text-[#0F172A] dark:text-white">
+              {t.pricingTitle}
             </h3>
-            <p className="mt-2 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-              Sense lletra petita. Tot estipulat per contracte d’assessorament per escrit.
+            <p className="mt-2 text-xs text-[#475569] dark:text-[#CBD5E1]">
+              {t.pricingSubtitle}
             </p>
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3">
             {/* Tier 1 */}
-            <div className="rounded-md border border-[#A682FF]/25 bg-white p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33] flex flex-col justify-between">
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-[#2E1065] dark:bg-[#1E0A45] flex flex-col justify-between">
               <div>
-                <span className="text-xs font-bold text-[#5E38C8] uppercase tracking-wider dark:text-[#A682FF]">
-                  Auditoria Inicial
+                <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider dark:text-[#93C5FD]">
+                  {t.tier1.label}
                 </span>
-                <div className="mt-3 text-3xl font-extrabold text-[#231F33] dark:text-white font-mono">
-                  0 €
+                <div className="mt-3 text-3xl font-bold text-[#0F172A] dark:text-white font-display">
+                  {t.tier1.price}
                 </div>
-                <div className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">Sessió privada de 45 minuts</div>
-                <ul className="mt-6 space-y-2 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>Anàlisi de comissions de la teva cartera actual</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>Test de perfil i tolerància al risc MiFID</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>Diagnòstic d’idoneïtat sense cap compromís</span>
-                  </li>
+                <div className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">{t.tier1.sub}</div>
+                <ul className="mt-6 space-y-2 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  {t.tier1.bullets.map((b, i) => (
+                    <li key={i} className="flex items-baseline gap-2">
+                      <span className="text-[#2563EB] dark:text-[#60A5FA] font-bold">—</span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenBooking()}
-                className="mt-6 w-full rounded border border-[#A682FF]/45 py-2.5 text-xs font-bold text-[#5E38C8] hover:bg-[#F8F7FA] dark:border-[#A682FF]/40 dark:text-[#A682FF] dark:hover:bg-[#2D2842] transition-colors cursor-pointer"
+                className="mt-6 w-full rounded border border-[#2E1065]/40 py-2.5 text-xs font-bold text-[#2E1065] hover:bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#60A5FA]/40 dark:text-[#93C5FD] dark:hover:bg-[#2E1065] transition-colors cursor-pointer"
               >
-                Demanar Auditoria Gratuïta
+                {t.tier1.cta}
               </button>
             </div>
 
             {/* Tier 2 */}
-            <div className="relative rounded-md border-t-4 border-t-[#A682FF] border border-[#A682FF]/35 bg-[#1F1C2E] p-6 text-white flex flex-col justify-between">
+            <div className="relative rounded-md border-t-4 border-t-[#2563EB] border border-[#7C3AED]/40 bg-[#2E1065] p-6 text-white flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#A682FF] uppercase tracking-wider">
-                    Planificació Integral
+                  <span className="text-xs font-bold text-[#93C5FD] uppercase tracking-wider">
+                    {t.tier2.label}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#EAE6F3]/80">
-                    Més Sol·licitat
+                  <span className="rounded bg-[#1E0A45] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#60A5FA] border border-[#2563EB]/45">
+                    {t.tier2.badge}
                   </span>
                 </div>
-                <div className="mt-3 text-3xl font-extrabold text-white font-mono">
-                  0,35%
-                  <span className="text-sm font-normal text-[#E4DDF0]/80"> / any</span>
+                <div className="mt-3 text-3xl font-bold text-white font-display">
+                  {t.tier2.price}
+                  <span className="text-sm font-normal text-[#E2E8F0]">{t.tier2.unit}</span>
                 </div>
-                <div className="mt-1 text-xs text-[#E4DDF0]/85">Sobre patrimoni assessorat (tram mitjà)</div>
-                <ul className="mt-6 space-y-2 text-xs text-[#EAE6F3]">
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#A682FF] font-bold">—</span>
-                    <span>Arquitectura de fons indexats i deute sobirà</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#A682FF] font-bold">—</span>
-                    <span>Supervisió i rebalanceig trimestral</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#A682FF] font-bold">—</span>
-                    <span>Optimització fiscal a Catalunya d’IRPF i Patrimoni</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#A682FF] font-bold">—</span>
-                    <span>Línia directa amb el teu assessor sènior</span>
-                  </li>
+                <div className="mt-1 text-xs text-[#E2E8F0]">{t.tier2.sub}</div>
+                <ul className="mt-6 space-y-2 text-xs text-[#F8FAFC]">
+                  {t.tier2.bullets.map((b, i) => (
+                    <li key={i} className="flex items-baseline gap-2">
+                      <span className="text-[#60A5FA] font-bold">—</span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenBooking('Planificació Integral Fee-Only')}
-                className="mt-6 w-full rounded bg-[#A682FF] py-2.5 text-xs font-bold text-[#181526] hover:bg-[#936BFF] transition-colors cursor-pointer"
+                onClick={() => onOpenBooking(t.tier2.serviceName)}
+                className="mt-6 w-full rounded bg-[#7C3AED] py-2.5 text-xs font-bold text-white hover:bg-[#6D28D9] transition-colors cursor-pointer"
               >
-                Començar Planificació
+                {t.tier2.cta}
               </button>
             </div>
 
             {/* Tier 3 */}
-            <div className="rounded-md border border-[#A682FF]/25 bg-white p-6 dark:border-[#A682FF]/20 dark:bg-[#221E33] flex flex-col justify-between">
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-[#2E1065] dark:bg-[#1E0A45] flex flex-col justify-between">
               <div>
-                <span className="text-xs font-bold text-[#5E38C8] uppercase tracking-wider dark:text-[#A682FF]">
-                  Empreses &amp; Family Office
+                <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider dark:text-[#93C5FD]">
+                  {t.tier3.label}
                 </span>
-                <div className="mt-3 text-3xl font-extrabold text-[#231F33] dark:text-white font-mono">
-                  A Mida
+                <div className="mt-3 text-3xl font-bold text-[#0F172A] dark:text-white font-display">
+                  {t.tier3.price}
                 </div>
-                <div className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">Per a tresoreries &gt; 250.000 € i holdings</div>
-                <ul className="mt-6 space-y-2 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>CFO extern i gestió de liquiditat corporativa</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>Plans de pensions d'ocupació per a socis i directius</span>
-                  </li>
-                  <li className="flex items-baseline gap-2">
-                    <span className="text-[#5E38C8] dark:text-[#A682FF] font-bold">—</span>
-                    <span>Estructuració societària i relleu familiar</span>
-                  </li>
+                <div className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">{t.tier3.sub}</div>
+                <ul className="mt-6 space-y-2 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  {t.tier3.bullets.map((b, i) => (
+                    <li key={i} className="flex items-baseline gap-2">
+                      <span className="text-[#2563EB] dark:text-[#60A5FA] font-bold">—</span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenBooking('Tresoreria i Patrimoni Corporatiu per a Empreses')}
-                className="mt-6 w-full rounded border border-[#A682FF]/45 py-2.5 text-xs font-bold text-[#5E38C8] hover:bg-[#F8F7FA] dark:border-[#A682FF]/40 dark:text-[#A682FF] dark:hover:bg-[#2D2842] transition-colors cursor-pointer"
+                onClick={() => onOpenBooking(t.tier3.serviceName)}
+                className="mt-6 w-full rounded border border-[#2E1065]/40 py-2.5 text-xs font-bold text-[#2E1065] hover:bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#60A5FA]/40 dark:text-[#93C5FD] dark:hover:bg-[#2E1065] transition-colors cursor-pointer"
               >
-                Consultar per a Empreses
+                {t.tier3.cta}
               </button>
             </div>
           </div>

@@ -1,15 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { FORMSPREE_ENDPOINT } from '../config/appInfo.ts';
+import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { FORUM_CONTACT_TRANSLATIONS } from '../i18n/translationsForumContact.ts';
 
 export const ContactSection: React.FC = () => {
+  const { language } = useLanguage();
+  const t = FORUM_CONTACT_TRANSLATIONS[language].contact;
+
   const [clientType, setClientType] = useState<'particular' | 'empresa'>('particular');
   const [formState, setFormState] = useState({
     name: '',
     companyName: '',
     email: '',
     phone: '',
-    subject: 'Demanar Pressupost d’Assessoria',
+    subject: t.privSubjects[0].value,
     message: '',
     acceptedPrivacy: true,
   });
@@ -18,14 +23,21 @@ export const ContactSection: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const activeSubjects = clientType === 'empresa' ? t.corpSubjects : t.privSubjects;
+    if (!activeSubjects.some((s) => s.value === formState.subject)) {
+      setFormState((prev) => ({
+        ...prev,
+        subject: activeSubjects[0].value,
+      }));
+    }
+  }, [language, clientType, t, formState.subject]);
+
   const handleClientTypeChange = (type: 'particular' | 'empresa') => {
     setClientType(type);
     setFormState((prev) => ({
       ...prev,
-      subject:
-        type === 'empresa'
-          ? 'Tresoreria i Rentabilització de Caixa (Empresa)'
-          : 'Demanar Pressupost d’Assessoria',
+      subject: type === 'empresa' ? t.corpSubjects[0].value : t.privSubjects[0].value,
     }));
   };
 
@@ -44,7 +56,7 @@ export const ContactSection: React.FC = () => {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          _subject: `[Capitalia Contacte] ${formState.subject}`,
+          _subject: `[MoneyTrees Contacte] ${formState.subject}`,
           formulari: 'Contacte i Pressupost',
           tipus_client: clientType === 'empresa' ? 'Empresa / Societat' : 'Particular / Família',
           empresa: clientType === 'empresa' ? formState.companyName : '',
@@ -59,136 +71,132 @@ export const ContactSection: React.FC = () => {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
-        const msg =
-          errorData?.errors?.[0]?.message ||
-          'No s’ha pogut enviar el missatge. Torna-ho a provar en uns instants.';
+        const msg = errorData?.errors?.[0]?.message || t.submitErrorFallback;
         setSubmitError(msg);
         return;
       }
 
       setSent(true);
     } catch {
-      setSubmitError(
-        'Error de connexió en enviar el formulari. Comprova la teva xarxa i torna-ho a provar.'
-      );
+      setSubmitError(t.networkError);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const activeSubjects = clientType === 'empresa' ? t.corpSubjects : t.privSubjects;
   const inputCls =
-    'mt-1.5 w-full rounded border border-[#A682FF]/30 bg-[#F8F7FA] px-3.5 py-2.5 text-xs text-[#231F33] placeholder:text-[#8E87A3] focus:border-[#A682FF] focus:outline-hidden dark:border-[#A682FF]/30 dark:bg-[#181526] dark:text-white';
+    'mt-1.5 w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] placeholder:text-[#475569]/70 focus:border-[#2E1065] focus:outline-hidden dark:border-[#2E1065] dark:bg-[#0F0626] dark:text-white dark:focus:border-[#60A5FA]';
 
   return (
     <section
       id="contacte"
-      className="border-b border-[#A682FF]/20 bg-[#F8F7FA] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#A682FF]/20 dark:bg-[#181526]"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-12 sm:py-20 lg:py-24 transition-colors dark:border-[#2E1065] dark:bg-[#0F0626]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <div className="border-l-2 border-[#A682FF] pl-3 text-xs font-semibold tracking-wider text-[#5E38C8] uppercase dark:text-[#A682FF]">
-            Contacte Directe · Sol·licitud de Pressupost
+          <div className="border-l-2 border-[#2E1065] pl-3 text-xs font-semibold tracking-wider text-[#2E1065] uppercase dark:border-[#2563EB] dark:text-[#93C5FD]">
+            {t.eyebrow}
           </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl lg:text-4xl dark:text-[#F5F2F8] [text-wrap:balance]">
-            Parlem del teu patrimoni personal o empresarial amb absoluta confidencialitat
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl lg:text-4xl dark:text-[#F8FAFC] [text-wrap:balance]">
+            {t.title}
           </h2>
-          <p className="mt-3 text-base text-[#554E6E] dark:text-[#CFC9DE]">
-            Atenció dedicada per a particulars, famílies i direccions financeres de pimes o holdings.
-            Visita’ns a Barcelona o Madrid o demana un pressupost personalitzat sense compromís.
+          <p className="mt-3 text-base text-[#475569] dark:text-[#CBD5E1]">
+            {t.subtitle}
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Direct Corporate Contact Details (clean editorial layout, no icon boxes) */}
+          {/* Left Column: Direct Corporate Contact Details */}
           <div className="space-y-5 lg:col-span-5">
-            <div className="rounded-md border border-[#A682FF]/25 bg-white p-6 dark:border-[#A682FF]/25 dark:bg-[#221E33]">
-              <h3 className="text-base font-bold text-[#231F33] dark:text-white border-b border-[#A682FF]/15 pb-3 dark:border-[#A682FF]/20">
-                Dades de Contacte Corporatiu
+            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 dark:border-[#2E1065] dark:bg-[#1E0A45]">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-white border-b border-[#E2E8F0] pb-3 dark:border-[#2E1065]">
+                {t.corpTitle}
               </h3>
 
-              <div className="mt-5 divide-y divide-[#A682FF]/15 dark:divide-[#A682FF]/15 text-xs">
+              <div className="mt-5 divide-y divide-[#E2E8F0] dark:divide-[#2E1065] text-xs">
                 <div className="pb-4">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B86350] dark:text-[#E08D79]">
-                    Adreça Física · Seu Central Barcelona
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#93C5FD]">
+                    {t.addressLabel}
                   </div>
-                  <p className="mt-1 text-[#231F33] dark:text-white font-medium leading-relaxed">
-                    Avinguda Diagonal 640, Planta 6<br />
+                  <p className="mt-1 text-[#0F172A] dark:text-white font-medium leading-relaxed">
+                    {t.addressBcn}<br />
                     Edifici Alta Diagonal · 08017 Barcelona
                   </p>
-                  <p className="mt-1 text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/80">
-                    Delegació Madrid: Paseo de la Castellana 45, Planta 8 · 28046 Madrid
+                  <p className="mt-1 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                    {t.addressMad}
                   </p>
                 </div>
 
                 <div className="py-4">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B86350] dark:text-[#E08D79]">
-                    Telèfon d’Atenció Directa
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#93C5FD]">
+                    {t.phoneLabel}
                   </div>
                   <a
                     href="tel:+34932840120"
-                    className="mt-1 inline-block font-mono text-sm font-bold text-[#5E38C8] hover:underline dark:text-[#A682FF]"
+                    className="mt-1 inline-block font-display text-sm font-bold text-[#2E1065] hover:text-[#7C3AED] hover:underline dark:text-[#93C5FD] dark:hover:text-[#A78BFA]"
                   >
                     +34 932 840 120
                   </a>
-                  <p className="text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/80 mt-0.5">
-                    Línia directa per a consultes patrimonials i finançament
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                    {t.phoneSub}
                   </p>
                 </div>
 
                 <div className="py-4">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B86350] dark:text-[#E08D79]">
-                    Correu Electrònic Oficial
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#93C5FD]">
+                    {t.emailLabel}
                   </div>
                   <a
-                    href="mailto:contacte@capitalia-assessors.cat"
-                    className="mt-1 inline-block font-mono text-xs font-bold text-[#5E38C8] hover:underline dark:text-[#A682FF]"
+                    href="mailto:contacte@moneytrees.cat"
+                    className="mt-1 inline-block text-xs font-bold text-[#2E1065] hover:text-[#7C3AED] hover:underline dark:text-[#93C5FD] dark:hover:text-[#A78BFA]"
                   >
-                    contacte@capitalia-assessors.cat
+                    contacte@moneytrees.cat
                   </a>
-                  <p className="text-[11px] text-[#645E7B] dark:text-[#CFC9DE]/80 mt-0.5">
-                    Temps de resposta garantit inferior a 4 hores laborables
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                    {t.emailSub}
                   </p>
                 </div>
 
                 <div className="pt-4">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B86350] dark:text-[#E08D79]">
-                    Horari de Despatx
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#93C5FD]">
+                    {t.hoursLabel}
                   </div>
-                  <p className="mt-1 text-[#554E6E] dark:text-[#CFC9DE]">
-                    Dilluns a Dijous: 09:00 – 19:00 h<br />
-                    Divendres: 09:00 – 15:00 h
+                  <p className="mt-1 text-[#475569] dark:text-[#CBD5E1]">
+                    {t.hoursLine1} <span className="font-display">09:00 – 19:00</span> h<br />
+                    {t.hoursLine2} <span className="font-display">09:00 – 15:00</span> h
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-md border border-[#A682FF]/35 bg-[#1F1C2E] p-6 text-white">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#A682FF]">
-                Compromís de Confidencialitat
+            <div className="rounded-md border border-[#2563EB]/35 bg-[#2E1065] p-6 text-white">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
+                {t.confTitle}
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#EAE6F3]/90">
-                La primera auditoria de cartera o comparativa de préstec, lísing i rènting és
-                totalment gratuïta i es lliura amb pressupost tancat per escrit sense cap compromís.
+              <p className="mt-2 text-xs leading-relaxed text-[#F8FAFC]/90">
+                {t.confBody}
               </p>
             </div>
           </div>
 
           {/* Right Column: Form */}
-          <div className="rounded-md border border-[#A682FF]/25 bg-white p-5 sm:p-8 lg:col-span-7 dark:border-[#A682FF]/25 dark:bg-[#221E33]">
+          <div className="rounded-md border border-[#E2E8F0] bg-white p-5 sm:p-8 lg:col-span-7 dark:border-[#2E1065] dark:bg-[#1E0A45]">
             {sent ? (
               <div className="flex h-full flex-col items-center justify-center py-10 text-center">
-                <CheckCircle2 className="h-10 w-10 text-[#5E38C8] dark:text-[#A682FF]" />
-                <h3 className="mt-4 text-xl font-bold text-[#231F33] dark:text-white">
-                  Missatge Rebut Correctament
+                <CheckCircle2 className="h-10 w-10 text-[#2563EB] dark:text-[#60A5FA]" />
+                <h3 className="mt-4 text-xl font-bold text-[#0F172A] dark:text-white">
+                  {t.sentTitle}
                 </h3>
-                <p className="mt-2 max-w-md text-xs sm:text-sm text-[#554E6E] dark:text-[#CFC9DE]">
-                  Gràcies, <strong>{formState.name}</strong>
+                <p className="mt-2 max-w-md text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1]">
+                  {t.sentThanks} <strong>{formState.name}</strong>
                   {clientType === 'empresa' && formState.companyName
                     ? ` (${formState.companyName})`
                     : ''}
-                  . Un assessor sènior de Capitalia revisarà la sol·licitud sobre{' '}
-                  <strong>{formState.subject}</strong> i es posarà en contacte a través de{' '}
-                  <span className="font-mono">{formState.email}</span>.
+                  {t.sentBody1}
+                  <strong>{formState.subject}</strong>
+                  {t.sentBody2}
+                  <span className="font-semibold text-[#2563EB] dark:text-[#93C5FD]">{formState.email}</span>.
                 </p>
                 <button
                   type="button"
@@ -201,51 +209,51 @@ export const ContactSection: React.FC = () => {
                       phone: '',
                       subject:
                         clientType === 'empresa'
-                          ? 'Tresoreria i Rentabilització de Caixa (Empresa)'
-                          : 'Demanar Pressupost d’Assessoria',
+                          ? t.corpSubjects[0].value
+                          : t.privSubjects[0].value,
                       message: '',
                       acceptedPrivacy: true,
                     });
                   }}
-                  className="mt-6 rounded bg-[#A682FF] px-5 py-2.5 text-xs font-bold text-[#181526] hover:bg-[#936BFF] cursor-pointer"
+                  className="mt-6 rounded bg-[#7C3AED] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#6D28D9] cursor-pointer"
                 >
-                  Enviar un altre missatge
+                  {t.sendAnother}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-bold text-[#231F33] dark:text-white">
-                    Envia’ns un missatge o demana pressupost
+                  <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
+                    {t.formTitle}
                   </h3>
-                  <p className="mt-1 text-xs text-[#554E6E] dark:text-[#CFC9DE]">
-                    Selecciona si consultes com a particular o com a empresa per rebre una proposta a mida.
+                  <p className="mt-1 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    {t.formSubtitle}
                   </p>
                 </div>
 
                 {/* Clean Segment Tabs */}
-                <div className="flex items-center gap-6 border-b border-[#A682FF]/20 dark:border-[#A682FF]/20">
+                <div className="flex items-center gap-6 border-b border-[#E2E8F0] dark:border-[#2E1065]">
                   <button
                     type="button"
                     onClick={() => handleClientTypeChange('particular')}
                     className={`border-b-2 pb-2 text-xs font-bold transition-colors cursor-pointer ${
                       clientType === 'particular'
-                        ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                        : 'border-transparent text-[#554E6E] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                        ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                        : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
                     }`}
                   >
-                    Particular / Família
+                    {t.tabPrivate}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleClientTypeChange('empresa')}
                     className={`border-b-2 pb-2 text-xs font-bold transition-colors cursor-pointer ${
                       clientType === 'empresa'
-                        ? 'border-[#A682FF] text-[#5E38C8] dark:text-[#A682FF]'
-                        : 'border-transparent text-[#554E6E] hover:text-[#231F33] dark:text-[#CFC9DE]'
+                        ? 'border-[#7C3AED] text-[#7C3AED] dark:border-[#60A5FA] dark:text-[#93C5FD]'
+                        : 'border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white'
                     }`}
                   >
-                    Empresa / Societat
+                    {t.tabCompany}
                   </button>
                 </div>
 
@@ -253,9 +261,9 @@ export const ContactSection: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-company"
-                      className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                     >
-                      Empresa o Raó Social *
+                      {t.companyLabel}
                     </label>
                     <input
                       id="contact-company"
@@ -263,7 +271,7 @@ export const ContactSection: React.FC = () => {
                       required
                       value={formState.companyName}
                       onChange={(e) => setFormState({ ...formState, companyName: e.target.value })}
-                      placeholder="Ex. Grup Industrial Catalunya S.L."
+                      placeholder={t.companyPh}
                       className={inputCls}
                     />
                   </div>
@@ -273,9 +281,9 @@ export const ContactSection: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                     >
-                      {clientType === 'empresa' ? 'Nom i Càrrec de Contacte *' : 'Nom i Cognoms *'}
+                      {clientType === 'empresa' ? t.nameCompanyLabel : t.namePrivateLabel}
                     </label>
                     <input
                       id="contact-name"
@@ -284,9 +292,7 @@ export const ContactSection: React.FC = () => {
                       value={formState.name}
                       onChange={(e) => setFormState({ ...formState, name: e.target.value })}
                       placeholder={
-                        clientType === 'empresa'
-                          ? 'Ex. Oriol Casals · Gerència / CFO'
-                          : 'Ex. Oriol Casals i Ferrer'
+                        clientType === 'empresa' ? t.nameCompanyPh : t.namePrivatePh
                       }
                       className={inputCls}
                     />
@@ -295,9 +301,9 @@ export const ContactSection: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                     >
-                      Correu Electrònic *
+                      {t.emailFieldLabel}
                     </label>
                     <input
                       id="contact-email"
@@ -305,7 +311,7 @@ export const ContactSection: React.FC = () => {
                       required
                       value={formState.email}
                       onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                      placeholder="oriol.casals@empresa.cat"
+                      placeholder={t.emailPh}
                       className={inputCls}
                     />
                   </div>
@@ -315,9 +321,9 @@ export const ContactSection: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-phone"
-                      className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                     >
-                      Telèfon de Contacte
+                      {t.phoneFieldLabel}
                     </label>
                     <input
                       id="contact-phone"
@@ -332,9 +338,9 @@ export const ContactSection: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-subject"
-                      className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                     >
-                      Motiu de la Consulta
+                      {t.subjectLabel}
                     </label>
                     <select
                       id="contact-subject"
@@ -342,43 +348,11 @@ export const ContactSection: React.FC = () => {
                       onChange={(e) => setFormState({ ...formState, subject: e.target.value })}
                       className={inputCls}
                     >
-                      {clientType === 'empresa' ? (
-                        <>
-                          <option value="Tresoreria i Rentabilització de Caixa (Empresa)">
-                            Tresoreria i Rentabilització de Caixa
-                          </option>
-                          <option value="Patrimoni Societari, Holdings i Fiscalitat (IS)">
-                            Patrimoni Societari, Holdings i Fiscalitat (IS)
-                          </option>
-                          <option value="Finançament Corporatiu (Préstec / Lísing / Rènting)">
-                            Finançament Corporatiu (Préstec / Lísing / Rènting)
-                          </option>
-                          <option value="CFO Extern i Control d’EBITDA">
-                            CFO Extern i Control d’EBITDA
-                          </option>
-                          <option value="Protocol Familiar, Relleu i Plans d’Ocupació (PPES)">
-                            Protocol Familiar, Relleu i Plans d’Ocupació (PPES)
-                          </option>
-                        </>
-                      ) : (
-                        <>
-                          <option value="Demanar Pressupost d’Assessoria">
-                            Demanar Pressupost d’Assessoria
-                          </option>
-                          <option value="Auditoria de Cartera Bancària">
-                            Auditoria de Comissions Bancàries
-                          </option>
-                          <option value="Comparativa Préstec, Lísing o Rènting">
-                            Comparativa Préstec, Lísing o Rènting
-                          </option>
-                          <option value="Planificació Fiscal i Successions">
-                            Planificació Fiscal i Successions
-                          </option>
-                          <option value="Planificació de Jubilació i Carteres">
-                            Planificació de Jubilació i Carteres
-                          </option>
-                        </>
-                      )}
+                      {activeSubjects.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -386,9 +360,9 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-xs font-semibold text-[#231F33] dark:text-[#EAE6F3]"
+                    className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
                   >
-                    Missatge o Detalls del Projecte *
+                    {t.messageLabel}
                   </label>
                   <textarea
                     id="contact-message"
@@ -396,23 +370,24 @@ export const ContactSection: React.FC = () => {
                     required
                     value={formState.message}
                     onChange={(e) => setFormState({ ...formState, message: e.target.value })}
-                    placeholder="Explica'ns breument la teva situació o quin servei necessites cotitzar..."
+                    placeholder={t.messagePh}
                     className={inputCls}
                   />
                 </div>
 
-                <div className="flex items-start gap-2.5 text-[11px] text-[#554E6E] dark:text-[#CFC9DE]">
+                <div className="flex items-start gap-2.5 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                   <input
                     id="contact-privacy"
                     type="checkbox"
                     required
                     checked={formState.acceptedPrivacy}
                     onChange={(e) => setFormState({ ...formState, acceptedPrivacy: e.target.checked })}
-                    className="mt-0.5 rounded border-[#A682FF]/40 accent-[#5E38C8] dark:accent-[#A682FF]"
+                    className="mt-0.5 rounded border-[#E2E8F0] accent-[#2E1065] dark:accent-[#60A5FA]"
                   />
                   <label htmlFor="contact-privacy">
-                    He llegit i accepto la política de <strong>Privacitat</strong> i el tractament confidencial
-                    de les meves dades d’acord amb el RGPD per rebre resposta a la meva consulta.
+                    {t.privacyTextBefore}
+                    <strong>{t.privacyTextBold}</strong>
+                    {t.privacyTextAfter}
                   </label>
                 </div>
 
@@ -428,9 +403,9 @@ export const ContactSection: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded bg-[#E08D79] px-6 py-3 text-center text-xs font-bold text-[#1F1A2E] hover:bg-[#d57c67] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="w-full rounded bg-[#7C3AED] px-6 py-3 text-center text-xs font-bold text-white hover:bg-[#6D28D9] disabled:opacity-60 transition-colors cursor-pointer"
                 >
-                  {submitting ? 'Enviant missatge...' : 'Enviar Missatge i Demanar Pressupost'}
+                  {submitting ? t.submittingBtn : t.submitBtn}
                 </button>
               </form>
             )}
